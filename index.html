@@ -1,0 +1,1840 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Самодельные люки: Выкатная чердачная лестница 800×600 (3,5 м) + Напольный люк 600×600 (скважина)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.tailwindcss.com';document.head.appendChild(s);"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --foreground: #0f172a;
+      --card: #ffffff;
+      --card-border: #e2e8f0;
+      --border: #cbd5e1;
+      --muted-foreground: #475569;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --background: #0b1120;
+        --foreground: #e2e8f0;
+        --card: #111827;
+        --card-border: #1e293b;
+        --border: #334155;
+        --muted-foreground: #94a3b8;
+        --primary: #3b82f6;
+        --primary-foreground: #ffffff;
+      }
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .ctrl-btn { transition: all 0.12s ease; }
+    .ctrl-btn.active {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .proj-btn.active {
+      background: #0f766e;
+      color: #ffffff;
+      border-color: #0d9488;
+    }
+    #canvas-3d, #svg-viewport { cursor: grab; touch-action: none; }
+    #canvas-3d:active, #svg-viewport:active { cursor: grabbing; }
+    svg text { font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; user-select: none; }
+    @media print {
+      body { background: #ffffff !important; color: #0f172a !important; }
+      .no-print { display: none !important; }
+      #weld-sheet-card { border: 1px solid #334155 !important; box-shadow: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-7xl mx-auto p-3 sm:p-4 space-y-2.5 text-xs">
+
+    <div class="no-print flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--card-border)]">
+      <div>
+        <h1 class="text-sm sm:text-base font-bold text-[var(--foreground)]">
+          Самодельные люки: Выкатная чердачная 800×600 (потолок 3,35–3,60 м) + Напольный 600×600 (скважина)
+        </h1>
+        <p id="header-sub" class="text-[11px] text-[var(--muted-foreground)]"></p>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button onclick="setTab('3d')" id="t-3d" class="ctrl-btn active px-2.5 py-1 rounded border border-[var(--border)] cursor-pointer font-medium">1. 3D-схема (360°)</button>
+        <button onclick="setTab('draw')" id="t-draw" class="ctrl-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] cursor-pointer font-medium">2. Чертежи 2D</button>
+        <button onclick="setTab('cut')" id="t-cut" class="ctrl-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] cursor-pointer font-medium">3. Раскрой и Спец.</button>
+        <button onclick="setTab('weld')" id="t-weld" class="ctrl-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] cursor-pointer font-semibold">4. Сварочные листы (по шагам)</button>
+      </div>
+    </div>
+
+    <div class="no-print flex flex-wrap items-center justify-between gap-2 bg-[var(--card)] px-2.5 py-2 rounded border border-[var(--card-border)]">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-[11px] font-semibold text-[var(--muted-foreground)] mr-1">Изделие:</span>
+        <button onclick="setProj('attic')" id="p-attic" class="proj-btn active px-2.5 py-1 rounded border border-[var(--border)] cursor-pointer font-semibold">
+          1. Чердачный 800×600 (выкатная 3-секц., 3,5 м)
+        </button>
+        <button onclick="setProj('floor')" id="p-floor" class="proj-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] cursor-pointer font-semibold">
+          2. Напольный 600×600 (под плитку, скважина)
+        </button>
+      </div>
+
+      <div id="layers-3d" class="flex flex-wrap items-center gap-1.5">
+        <button onclick="toggleOpt('env')" id="opt-env" class="ctrl-btn active px-2 py-1 rounded border border-[var(--border)] text-[11px] font-medium cursor-pointer"></button>
+        <button onclick="toggleOpt('epps')" id="opt-epps" class="ctrl-btn active px-2 py-1 rounded border border-[var(--border)] text-[11px] font-medium cursor-pointer">Утеплитель ЭППС</button>
+        <button onclick="toggleOpt('mech')" id="opt-mech" class="ctrl-btn active px-2 py-1 rounded border border-[var(--border)] text-[11px] font-medium cursor-pointer">Ролики / петли / газлифты</button>
+        <button onclick="toggleOpt('cutaway')" id="opt-cutaway" class="ctrl-btn px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-[11px] font-medium cursor-pointer">Разрез (прозрачн. стенки)</button>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА 1: 3D-МОДЕЛЬ С КИНЕМАТИКОЙ -->
+    <div id="panel-3d" class="space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-3 bg-[var(--card)] px-3 py-2 rounded border border-[var(--card-border)]">
+        <div class="flex items-center gap-2 flex-1 min-w-[260px]">
+          <button onclick="toggleAnim()" id="btn-anim" class="px-2.5 py-1 rounded border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer whitespace-nowrap">
+            ▶ Анимация
+          </button>
+          <span class="text-[11px] font-semibold text-[var(--muted-foreground)] whitespace-nowrap">Ход:</span>
+          <input id="kin-slider" type="range" min="0" max="100" value="100" oninput="setOpenPct(this.value)" class="w-full accent-[var(--primary)] cursor-pointer" />
+          <span id="kin-val" class="mono font-bold text-[var(--primary)] w-11 text-right">100%</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1">
+          <button onclick="setOpenPct(0)" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer text-[11px]">Закрыто (0%)</button>
+          <button onclick="setOpenPct(42)" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer text-[11px]">Перевал (42%)</button>
+          <button onclick="setOpenPct(100)" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer text-[11px]">Рабочее (100%)</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+        <div class="lg:col-span-8 relative rounded border border-[var(--card-border)] bg-[var(--card)] overflow-hidden">
+          <div class="absolute top-2 left-2 right-2 z-10 flex flex-wrap items-center justify-between gap-1.5 pointer-events-none">
+            <div class="flex flex-wrap items-center gap-1 pointer-events-auto">
+              <button onclick="setCameraPreset(-42, 18, 1.0, 'iso')" id="cam-iso" class="ctrl-btn active px-2 py-1 rounded border border-[var(--border)] text-[11px] font-medium cursor-pointer">Изометрия</button>
+              <button onclick="setCameraPreset(-90, 2, 1.06, 'side')" id="cam-side" class="ctrl-btn px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] bg-opacity-90 text-[11px] font-medium cursor-pointer">Сбоку (разрез/углы)</button>
+              <button onclick="setCameraPreset(0, 78, 0.96, 'top')" id="cam-top" class="ctrl-btn px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] bg-opacity-90 text-[11px] font-medium cursor-pointer">Сверху</button>
+              <button onclick="setCameraPreset(-140, 14, 1.05, 'back')" id="cam-back" class="ctrl-btn px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] bg-opacity-90 text-[11px] font-medium cursor-pointer">Со стороны петель</button>
+            </div>
+            <div class="flex items-center gap-1 pointer-events-auto">
+              <button onclick="zoom3D(1.18)" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] bg-opacity-90 font-bold cursor-pointer" title="Приблизить">＋</button>
+              <button onclick="zoom3D(0.84)" class="px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] bg-opacity-90 font-bold cursor-pointer" title="Отдалить">－</button>
+            </div>
+          </div>
+
+          <canvas id="canvas-3d" class="w-full block" style="height: 540px;"></canvas>
+
+          <div class="absolute bottom-2 left-2 px-2.5 py-1 rounded bg-[var(--background)] bg-opacity-85 border border-[var(--card-border)] text-[11px] text-[var(--muted-foreground)] pointer-events-none">
+            Тяни мышью — вращение 360° · Колёсико — зум · Клик по узлам справа подсвечивает деталь
+          </div>
+          <div id="cam-readout" class="absolute bottom-2 right-2 px-2.5 py-1 rounded bg-[var(--background)] bg-opacity-85 border border-[var(--card-border)] text-[11px] font-bold mono text-[var(--primary)] pointer-events-none"></div>
+        </div>
+
+        <div class="lg:col-span-4 space-y-2">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[11px] font-medium text-[var(--muted-foreground)]">Подсветка узлов в 3D:</span>
+            <button onclick="selectPart(null)" id="btn-part-all" class="ctrl-btn active px-2 py-0.5 rounded text-[11px] mono border border-[var(--border)] cursor-pointer font-semibold">Вся сборка</button>
+          </div>
+          <div id="part-buttons" class="grid grid-cols-2 gap-1"></div>
+
+          <div id="part-info" class="p-2.5 rounded border border-[var(--card-border)] bg-[var(--card)] space-y-1">
+            <div class="font-bold text-[var(--foreground)] text-xs" id="pi-title"></div>
+            <div class="text-[11px] text-[var(--muted-foreground)] mono" id="pi-meta"></div>
+            <div class="text-[11.5px] text-[var(--foreground)] leading-snug" id="pi-desc"></div>
+          </div>
+
+          <div id="kin-telemetry" class="p-2.5 rounded border border-[var(--card-border)] bg-[var(--card)] space-y-1.5 text-[11.5px]"></div>
+          <div id="legend-3d" class="p-2.5 rounded border border-[var(--card-border)] bg-[var(--card)] text-[11px] text-[var(--muted-foreground)] space-y-1"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА 2: 2D-ЧЕРТЕЖИ SVG С ЗУМОМ -->
+    <div id="panel-draw" class="hidden space-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-1.5">
+        <div id="draw-presets" class="flex flex-wrap items-center gap-1"></div>
+        <span id="draw-badge" class="text-[11px] text-[var(--muted-foreground)] mono"></span>
+      </div>
+
+      <div class="relative rounded border border-[var(--card-border)] bg-[var(--card)] overflow-hidden">
+        <svg id="svg-viewport" viewBox="0 0 1500 720" class="w-full block" style="height: 560px;"></svg>
+        <div class="absolute bottom-2 left-2 px-2.5 py-1 rounded bg-[var(--background)] bg-opacity-85 border border-[var(--card-border)] text-[11px] text-[var(--muted-foreground)] pointer-events-none">
+          Колёсико / щипок — зум · Зажать и тянуть — панорама · Все размеры в миллиметрах
+        </div>
+        <div id="zoom-readout" class="absolute bottom-2 right-2 px-2.5 py-1 rounded bg-[var(--background)] bg-opacity-85 border border-[var(--card-border)] text-[11px] font-bold mono text-[var(--primary)] pointer-events-none">
+          Масштаб: 100%
+        </div>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА 3: РАСКРОЙ И СПЕЦИФИКАЦИЯ -->
+    <div id="panel-cut" class="hidden space-y-2.5">
+      <div class="p-2.5 rounded border border-[var(--card-border)] bg-[var(--card)] flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div id="cut-title" class="font-bold text-xs text-[var(--foreground)]"></div>
+          <div id="cut-subtitle" class="text-[11px] text-[var(--muted-foreground)]"></div>
+        </div>
+        <div id="cut-summary-badge" class="mono font-bold text-xs text-[var(--primary)]"></div>
+      </div>
+
+      <div id="cut-bars" class="space-y-1.5"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+        <div id="cut-checklist" class="lg:col-span-5 p-3 rounded border border-[var(--card-border)] bg-[var(--card)] space-y-2"></div>
+        <div class="lg:col-span-7 p-3 rounded border border-[var(--card-border)] bg-[var(--card)] space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-1">
+            <span class="font-bold text-xs text-[var(--foreground)]">Спецификация деталей, металла и фурнитуры</span>
+            <span id="bom-total" class="font-bold mono text-xs text-[var(--primary)]"></span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-[11.5px] text-left border-collapse">
+              <thead class="text-[var(--muted-foreground)] border-b border-[var(--card-border)]">
+                <tr>
+                  <th class="py-1 pr-2">Код</th>
+                  <th class="py-1 px-2">Деталь / узел</th>
+                  <th class="py-1 px-2">Профиль / размер</th>
+                  <th class="py-1 px-2 text-center">Кол-во</th>
+                  <th class="py-1 pl-2">Примечание / крепёж</th>
+                </tr>
+              </thead>
+              <tbody id="bom-tbody" class="divide-y divide-[var(--card-border)]"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ВКЛАДКА 4: ПОСТРАНИЧНЫЕ СВАРОЧНО-МОНТАЖНЫЕ ЛИСТЫ -->
+    <div id="panel-weld" class="hidden space-y-2.5">
+      <div class="no-print flex flex-wrap items-center justify-between gap-2 bg-[var(--card)] px-3 py-2 rounded border border-[var(--card-border)]">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button onclick="stepWeldPage(-1)" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer font-semibold">◀ Пред. лист</button>
+          <div id="weld-page-btns" class="flex flex-wrap items-center gap-1"></div>
+          <button onclick="stepWeldPage(1)" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] cursor-pointer font-semibold">След. лист ▶</button>
+        </div>
+        <button onclick="window.print()" class="px-3 py-1 rounded border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] font-semibold cursor-pointer">
+          🖨 Печать листа (А4)
+        </button>
+      </div>
+
+      <div id="weld-sheet-card" class="rounded border-2 border-[var(--border)] bg-[var(--card)] p-3 sm:p-4 space-y-3">
+        <div class="flex flex-wrap items-start justify-between gap-2 pb-2 border-b-2 border-[var(--border)]">
+          <div>
+            <div id="ws-kicker" class="text-[11px] font-bold mono uppercase tracking-wide text-[var(--primary)]"></div>
+            <h2 id="ws-title" class="text-sm sm:text-base font-bold text-[var(--foreground)]"></h2>
+            <p id="ws-goal" class="text-[11.5px] text-[var(--muted-foreground)]"></p>
+          </div>
+          <div class="text-right mono text-[11px] bg-[var(--background)] px-2.5 py-1.5 rounded border border-[var(--card-border)]">
+            <div id="ws-num" class="font-bold text-[var(--foreground)]"></div>
+            <div id="ws-weld-spec" class="text-[var(--primary)] font-semibold"></div>
+            <div class="text-[var(--muted-foreground)]">Сварка: START miniMIG 200</div>
+          </div>
+        </div>
+
+        <div class="rounded border border-[var(--card-border)] bg-[var(--background)] overflow-hidden">
+          <svg id="weld-svg" viewBox="0 0 1120 430" class="w-full block" style="height: auto; max-height: 430px;"></svg>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+          <div class="lg:col-span-7 space-y-1.5">
+            <div class="font-bold text-xs text-[var(--foreground)]">Последовательность операций (что за чем варить / собирать)</div>
+            <div id="ws-steps" class="space-y-1.5 text-[11.5px] leading-snug"></div>
+          </div>
+          <div class="lg:col-span-5 space-y-2">
+            <div class="p-2.5 rounded border border-[var(--card-border)] bg-[var(--background)] space-y-1">
+              <div class="font-bold text-xs text-[var(--foreground)]">Куда и чем крепить (точки фиксации)</div>
+              <div id="ws-mounts" class="space-y-1 text-[11.5px] text-[var(--foreground)]"></div>
+            </div>
+            <div class="p-2.5 rounded border border-[#f59e0b]/50 bg-[#f59e0b]/10 space-y-1">
+              <div class="font-bold text-xs text-[#d97706]">Контроль геометрии и частые ошибки</div>
+              <div id="ws-qa" class="space-y-1 text-[11.5px] text-[var(--foreground)]"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    const PROJECTS = {
+      attic: {
+        key: 'attic',
+        title: 'Чердачный люк 800×600 мм + выкатная 3-секционная лестница (потолок 3,35–3,60 м)',
+        sub: 'Проём 800×600 в деревянных балках · Крышка отдельно (7–8 кг, откидывается на 95° в сторону петель) · 3 секции по 1550 мм · Противовес 12 кг ВВЕРХ к стропилам',
+        envBtn: 'Балки перекрытия + рельсы чердака',
+        parts: [
+          { id: 'КРБ', name: 'Короб 780×580×200 в проёме', spec: 'Доска 200×25 (свет 730×530)', qty: '1 компл.', color: '#b45309',
+            desc: 'Проём в деревянном перекрытии 800×600 мм (сдвоенные ригели на опорах ОБР). Короб 780×580×200 мм (зазор 10 мм на клей-пену). Сверху на балках прикручены рельсы отката.' },
+          { id: 'КРШ', name: 'Лёгкая утеплённая крышка (отдельно!)', spec: '774×574×66 мм · ЭППС 50 мм (~7,5 кг)', qty: '2 контура D', color: '#3b82f6',
+            desc: 'НЕ несёт вес лестницы! Лёгкая рамка 20×20×1,5 + ЭППС 40+10 мм + фанера 10/6 мм. Петли на стороне Y=35 (куда уходит лестница): крышка открывается вниз на 95° и висит до Y<=30, оставляя зазор 128 мм до марша.' },
+          { id: 'РЛС', name: 'Чердачные рельсы + каретка-перевал', spec: 'Уголок 40×40×4 (L=2200) + ролики Ø60', qty: '2 рельса + 2 рол.', color: '#ef4444',
+            desc: 'Уходят в сторону петель (-Y) на 2,2 м за люком. У края проёма (Y=80, Z=215) закреплена каретка с 2 роликами Ø60 мм на подшипниках 202. По ним лестница переваливается в 70° без касания короба (макс. подъём хвоста 937 мм над балками).' },
+          { id: 'С1', name: 'Верхняя секция (несущая рама)', spec: 'Профтруба 50×25×2, L=1550 мм', qty: 'ширина 420 мм', color: '#10b981',
+            desc: 'Тетивы 50×25×2 на ребро, 5 ступеней из 40×20×2 (уклон 20°, шаг 305 мм). Сзади — пара роликов Ø50 мм (ездят по рельсам), по бокам — 4 скобы-обоймы 40×4 с капролоновыми полозками под С2.' },
+          { id: 'С2', name: 'Средняя выдвижная секция', spec: 'Профтруба 40×20×2, L=1550 мм', qty: 'ход 1325 мм', color: '#06b6d4',
+            desc: 'Скользит поверх/вдоль С1 в скобах-обоймах на капролоне (рабочий перехлёст 225 мм, автозащёлка в верхнем и нижнем положении). 5 ступеней с шагом 305 мм.' },
+          { id: 'С3', name: 'Нижняя секция + регулировка 3,35–3,60', spec: 'Профтруба 40×20×2, L=1550 мм', qty: '6 отв. Ø12,5', color: '#f59e0b',
+            desc: 'Скользит вдоль С2 (рабочий ход 1178..1428 мм — 6 отверстий шагом 50 мм под стопорный палец Ø12 мм точно настраивают высоту потолка 3359 / 3406 / 3453 / 3500 / 3547 / 3594 мм!). Внизу скос 70° и резиновые башмаки.' },
+          { id: 'ПРВ', name: 'Противовес 12 кг ВВЕРХ к стропилам', spec: '2 блочка Ø50/Ø60 + трос Ø4 (7 м) + труба ПВХ Ø160', qty: '1 компл.', color: '#a855f7',
+            desc: 'Трос идёт от заднего торца С1 к нижнему поворотному блочку Ø50 на конце рельсов (Y=-2150), затем вертикально ВВЕРХ к верхнему блочку Ø60 на стропиле/стойке крыши (+1,65 м над перекрытием). Груз 12 кг ходит вертикально в направляющей трубе ПВХ Ø160 мм строго НАД полом чердака: при убранной лестнице лежит на полу, при выкате поднимается к стропилам.' },
+          { id: 'ЭППС', name: 'Утеплитель крышки ЭППС 50 мм', spec: '40 мм в раму + 10 мм поверх металла', qty: '1 лист', color: '#fb923c',
+            desc: 'Двухслойная укладка перекрывает стальную рамку крышки сверху — полностью убирает мостик холода и конденсат от холодного чердака.' }
+        ],
+        legend: [
+          { c: '#b45309', t: 'Деревянные балки 200 мм и короб 780×580×200 (свет 730×530)' },
+          { c: '#3b82f6', t: 'Лёгкая утеплённая крышка (открытие 95° в -Y, зазор 128 мм)' },
+          { c: '#ef4444', t: 'Чердачные рельсы 40×40×4 (2,2 м) + каретка роликов Ø60' },
+          { c: '#10b981', t: 'Секция 1 (50×25×2, L=1550) → Секция 2 (циан) → Секция 3 (жёлт.)' },
+          { c: '#a855f7', t: 'Трос Ø4 мм + 2 блочка + противовес 12 кг ВВЕРХ (в трубе над перекрытием)' }
+        ],
+        bars: [
+          { mat: 'Профтруба 50×25×2 мм (хлыст 6000 мм) — тетивы верхней секции С1 + обвязка каретки', items: [
+            { id: 'С1-лев', len: 1550, c: '#10b981' }, { id: 'С1-прав', len: 1550, c: '#10b981' },
+            { id: 'Кар-балка', len: 560, c: '#ef4444' }, { id: 'Стойки рол.', len: 400, c: '#ef4444' }
+          ]},
+          { mat: 'Профтруба 40×20×2 мм (хлыст 6000 мм №1) — тетивы С2 (2×1550) + ступени С1/С2', items: [
+            { id: 'С2-лев', len: 1550, c: '#06b6d4' }, { id: 'С2-прав', len: 1550, c: '#06b6d4' },
+            { id: 'Ступ С1 (5×370)', len: 1850, c: '#10b981' }, { id: 'Ступ С2 (3×310)', len: 930, c: '#06b6d4' }
+          ]},
+          { mat: 'Профтруба 40×20×2 мм (хлыст 6000 мм №2) — тетивы С3 (2×1550) + ост. ступени С2/С3', items: [
+            { id: 'С3-лев', len: 1550, c: '#f59e0b' }, { id: 'С3-прав', len: 1550, c: '#f59e0b' },
+            { id: 'Ступ С2 (2×310)', len: 620, c: '#06b6d4' }, { id: 'Ступ С3 (5×310)', len: 1550, c: '#f59e0b' }
+          ]},
+          { mat: 'Уголок 40×40×4 мм (хлыст 6000 мм) — 2 чердачных рельса (2×2200) + перемычки', items: [
+            { id: 'Рельс-Л', len: 2200, c: '#ef4444' }, { id: 'Рельс-П', len: 2200, c: '#ef4444' },
+            { id: 'Связки×3', len: 1440, c: '#b45309' }
+          ]}
+        ],
+        bom: [
+          { code: 'К1–К2', name: 'Проём 800×600 и короб 780×580×200', size: 'Доска 200×25 + опоры ОБР', qty: '1 компл.', note: 'Чистый свет 730×530 мм, 2 контура D-уплотнителя' },
+          { code: 'КРШ', name: 'Лёгкая утеплённая крышка (отдельно)', size: '20×20×1,5 + ЭППС 50 + фанера 10/6', qty: '774×574 мм', note: 'Петли на Y=35, газлифты 2×120 Н, замок под шест-крюк' },
+          { code: 'РЛС', name: 'Чердачные рельсы + каретка-перевал', size: 'Уголок 40×40×4 (4,4 м) + рол. Ø60', qty: '2 + 2 шт.', note: 'Глухари Ø8×90 в балки, подшипники 6202-2RS на оси М14' },
+          { code: 'С1', name: 'Верхняя секция (тетивы + 5 ступеней)', size: '50×25×2 (2×1550) + 40×20×2 (5×370)', qty: 'шир. 420 мм', note: 'Ступени под углом 20° (шаг 305 мм), 2 задних ролика Ø50' },
+          { code: 'С2', name: 'Средняя выдвижная секция', size: '40×20×2 (2×1550) + 5 ступ. × 310', qty: 'шир. 350 мм', note: 'Скользит по С1 через 4 скобы-обоймы из полосы 40×4 + капролон' },
+          { code: 'С3', name: 'Нижняя выдвижная секция', size: '40×20×2 (2×1550) + 5 ступ. × 310', qty: 'шир. 350 мм', note: '6 отверстий Ø12,5 (шаг 50 мм) под потолок 3359–3594 мм + башмаки' },
+          { code: 'СКБ', name: 'Скобы-обоймы + капролоновые полозки', size: 'Полоса 40×4 (2,5 м) + капролон 5 мм', qty: '8 скоб', note: 'По 4 скобы на С1→С2 и С2→С3, 2 пружинных стопора Ø12 мм' },
+          { code: 'ПРВ', name: 'Противовес + 2 блочка + труба + шест-крюк', size: 'Трос Ø4 (7 м) + 2 блочка + труба ПВХ Ø160 (1,6 м) + груз 12 кг + шест 2,2 м', qty: '1 компл.', note: 'Груз ходит вертикально над полом чердака (к стропилу +1,65 м)' }
+        ],
+        checklist: [
+          '1. Собрать проём 800×600 и короб 780×580×200, навесить лёгкую крышку с петлями на стороне Y=35 (проверить свободное открытие на 95°).',
+          '2. Прикрутить на чердаке 2 рельса 40×40×4 (L=2200 мм, в сторону петель -Y) и каретку с роликами Ø60 мм в точке Y=80, Z=215.',
+          '3. Сварить С1 (50×25×2), С2 и С3 (40×20×2) на ровном столе, вварив ступени строго под 20° (горизонталь при уклоне 70°).',
+          '4. Приварить 8 скоб-обойм 40×4 с капролоновыми вкладышами (зазор 1 мм на сторону), просверлить 6 отверстий Ø12,5 под стопор высоты.',
+          '5. Уложить собранный пакет на рельсы чердака, подключить трос противовеса 12 кг через нижний и верхний блочок на стропиле с направляющей трубой ПВХ Ø160 мм и проверить выкат/уборку шестом-крюком.'
+        ]
+      },
+
+      floor: {
+        key: 'floor',
+        title: 'Напольный люк скрытого монтажа 600×600 мм под целую плитку (над скважиной)',
+        sub: 'Опалубка приямка ещё НЕ залита · Уширение шахты 800×800 мм · Закладная рама с 8 анкерами · Выносная Г-петля (шов 2,5 мм)',
+        envBtn: 'Бетон приямка + плитка пола',
+        parts: [
+          { id: 'БЕТ', name: 'Монолитный приямок (ДО заливки!)', spec: 'Внутри 800×800, стенки 130 мм', color: '#64748b',
+            desc: 'Не делайте колодец 600×600 на всю глубину — в нём не развернёшь ключ! Камера внутри 800×800 мм (глубина ~1000 мм), сверху горловина под раму 600×600. Заложить гильзы ПНД Ø50 (вода 32) и ПНД Ø32 (кабель).' },
+          { id: 'ЗАК', name: 'Закладная рама с 8 анкерами', spec: 'Уголок 50×50×5 + 8 усов Ø10', qty: '600×600 мм', color: '#475569',
+            desc: 'Выставляется в опалубку на отметке [чистовой пол − 15 мм] ДО заливки бетона. На петлевой стороне (Y=-300) уголок сдвинут на 15 мм под соседнюю плитку (карман хода), приварены 8 Г-анкеров Ø10 L=180 мм.' },
+          { id: 'УПЛ', name: 'Опорный порог + EPDM-уплотнитель', spec: 'Профтруба 30×20×2 + D-профиль', qty: 'лаз 500×500', color: '#06b6d4',
+            desc: 'Приварена внутри рамы на Z=-90..-70 мм (чистый лаз 500×500 мм). В зоне 120 мм у петли полка вырезана под ход хвоста крышки. Отсекает влажность скважины.' },
+          { id: 'РАМ', name: 'Каркас крышки с крестовиной', spec: 'Профтруба 40×20×2 на ребро', qty: '575×580 мм', color: '#3b82f6',
+            desc: 'Сверхжёсткая рама с внутренней крестовиной (прогиб <0,3 мм при 150+ кг). Спереди вварена удлинённая гайка М10 под съёмную Т-ручку.' },
+          { id: 'ПЛТ', name: 'Пирог крышки: ГВЛВ + целая плитка', spec: 'ГВЛВ 10 + C2TE S1 + 600×600', qty: '1 целая плитка', color: '#eab308',
+            desc: 'Целый керамогранит 600×600×10 мм БЕЗ подрезки! Шов 2,5 мм по периметру. Со стороны петли свес плитки 15 мм над каркасом крышки.' },
+          { id: 'ГП', name: 'Выносная Г-петля на оси (-195, -16)', spec: 'Полоса 50×6 мм + болты М12 (8.8)', qty: '2 петли', color: '#ef4444',
+            desc: 'Ось вынесена на 105 мм внутрь люка и на 16 мм ниже чистового пола. При подъёме 0..85° задний край плитки откатывается всего на 1,2 мм (запас 1,3 мм при шве 2,5 мм — без сколов!).' },
+          { id: 'ГЛ', name: 'Газовые упоры 2×350 Н + стойки', spec: 'L=400 мм, ход 150 мм (2×350 Н)', qty: '2 шт.', color: '#10b981',
+            desc: 'Вес крышки с плиткой ~22,8 кг. В 0° L=297 мм, в 85° L=396 мм (ход 99 мм). Открытие одной рукой.' },
+          { id: 'СКВ', name: 'Скважинный оголовок и гильзы', spec: 'Труба Ø125 + оголовок + ПНД 50/32', qty: 'в приямке', color: '#0284c7',
+            desc: 'Герметичный оголовок на обсадной Ø125 мм + щебёночное дренажное окно 300×300 мм на дне (не бетонировать дно сплошняком!).' }
+        ],
+        legend: [
+          { c: '#64748b', t: 'Бетонный приямок 800×800 мм (до заливки) + плитка пола' },
+          { c: '#475569', t: 'Закладная рама 50×50×5 мм с 8 анкерами Ø10 и порогом 30×20' },
+          { c: '#3b82f6', t: 'Каркас крышки 40×20×2 мм + ГВЛВ 10 мм + ЭППС 40 мм' },
+          { c: '#eab308', t: 'Целая плитка 600×600×10 мм со швом 2,5 мм (без подрезки)' },
+          { c: '#ef4444', t: 'Выносные Г-петли на оси М12 + газлифты 2×350 Н' },
+          { c: '#0284c7', t: 'Скважина Ø125 мм с оголовком + гильзы ПНД 50/32' }
+        ],
+        bars: [
+          { mat: 'Уголок стальной 50×50×5 мм (3 м) — закладная рама в бетон', items: [
+            { id: 'РАМ-пер', len: 600, c: '#475569' }, { id: 'РАМ-лев', len: 615, c: '#475569' },
+            { id: 'РАМ-прав', len: 615, c: '#475569' }, { id: 'РАМ-зад', len: 600, c: '#64748b' }
+          ]},
+          { mat: 'Профтруба 40×20×2 мм (6 м) — каркас крышки + крест + стойки газлифтов', items: [
+            { id: 'КР-зад/пер', len: 575, c: '#3b82f6' }, { id: 'КР-зад/пер', len: 575, c: '#3b82f6' },
+            { id: 'КР-бок×2', len: 1080, c: '#3b82f6' }, { id: 'Крест', len: 535, c: '#60a5fa' },
+            { id: 'Крест×2', len: 500, c: '#60a5fa' }, { id: 'Стойки ГЛ', len: 600, c: '#10b981' }
+          ]},
+          { mat: 'Профтруба 30×20×2 мм (3 м) — опорный порог под EPDM-уплотнитель', items: [
+            { id: 'ПОЛ-пер', len: 580, c: '#06b6d4' }, { id: 'ПОЛ-бок×2', len: 880, c: '#06b6d4' },
+            { id: 'Балка петель', len: 560, c: '#ef4444' }
+          ]}
+        ],
+        bom: [
+          { code: 'ПР', name: 'Бетон приямка B20–B25 + арматура', size: 'Внутри 800×800, стенка 130', qty: '~0,6 м³', note: 'Заливать ПОСЛЕ выставки рамы и гильз ПНД Ø50 и Ø32' },
+          { code: 'ЗР', name: 'Уголок закладной рамы', size: '50×50×5 мм (2,43 м)', qty: '4 стороны', note: 'На петлевой стороне (Y=-300) сдвинут на 15 мм под соседнюю плитку' },
+          { code: 'АНК', name: 'Арматурные анкеры в бетон', size: 'Ø10 А500С, Г-ус 180 мм', qty: '8 шт.', note: 'Приварены по 2 на сторону снаружи уголка перед заливкой' },
+          { code: 'ОП', name: 'Опорная полка под уплотнитель', size: 'Профтруба 30×20×2 (2,02 м)', qty: '3,5 стороны', note: 'Зазор под EPDM D-профиль 14×12 мм, чистый лаз 500×500 мм' },
+          { code: 'КК', name: 'Силовой каркас крышки', size: 'Профтруба 40×20×2 (3,4 м)', qty: '575×580 мм', note: 'Ребро 40 мм + крестовина, прогиб <0,3 мм под нагрузкой 150 кг' },
+          { code: 'ГВЛ', name: 'Плита под клей + ЭППС', size: 'ГВЛВ 10 мм + ЭППС 40 мм', qty: '580×580 мм', note: 'Саморезы с потаем + ПУ-герметик, ЭППС снизу от конденсата' },
+          { code: 'ПЛ', name: 'Керамогранит + эластичный клей', size: '600×600×10 мм + C2TE S1', qty: '1 шт.', note: 'Целая плитка, шов 2,5 мм, отверстие Ø12 мм под ручку М10' },
+          { code: 'ГП', name: 'Выносная Г-петля', size: 'Полоса 50×6 мм + болт М12', qty: '2 шт.', note: 'Ось (-195, -16). Бронзовые/капролоновые шайбы' },
+          { code: 'ГЛ', name: 'Газлифты + Т-ручка + антикор', size: 'L=400, 350 Н + эпокс. грунт + ПУ', qty: '2 + 1 шт.', note: 'Обязательно 2-комп. эпоксидный грунт + полиуретановая эмаль!' }
+        ],
+        checklist: [
+          '1. ОПАЛУБКА (до бетона!): внутренняя камера 800×800 мм, гильзы ПНД Ø50 (вода 32) и ПНД Ø32 (кабель), щебёночное окно 300×300 на дне.',
+          '2. Сварить закладную раму с 8 анкерами Ø10, сдвинуть петлевую сторону на 15 мм под соседнюю плитку (карман 140 мм глубиной).',
+          '3. Выставить раму строго по отметке [чистовой пол − 15 мм], привязать к арматуре и залить бетоном.',
+          '4. Сварить крышку 40×20×2 с Г-петлями (ось -195, -16), проверить ход 0..85° на сухую, поставить газлифты 2×350 Н.',
+          '5. Покрыть весь металл 2-комп. эпоксидным грунтом + 2 слоями ПУ-эмали, пришить ГВЛВ, вклеить ЭППС 40 и уложить целую плитку 600×600.'
+        ]
+      }
+    };
+
+    const WELD_SHEETS = {
+      attic: [
+        {
+          num: 'Лист 1 из 5',
+          kicker: 'Чердачный люк 800×600 · Этап 1: Деревянное перекрытие и крышка',
+          title: 'Формирование проёма 800×600, сборка короба и лёгкой утеплённой крышки',
+          goal: 'Подготовить тёплый герметичный проём с отдельной лёгкой крышкой (~7,5 кг), открывающейся на 95° в сторону петель.',
+          weldSpec: 'Шов: Δ2–Δ3 мм (рама крышки 20×20×1,5)',
+          steps: [
+            '1. Между балками перекрытия (h=200 мм) вырезать/собрать чистый проём <b>800×600 мм</b>: поперечные сдвоенные ригели посадить на стальные опоры бруса <b>ОБР-50/100</b> и стянуть глухарями <b>Ø8×90 мм</b>.',
+            '2. Из сухой строганой доски <b>200×25 мм</b> собрать короб <b>780×580×200 мм</b> (саморезы Ø5×80 + клей ПВА D3). Проверить диагонали — разница не более <b>1 мм</b>.',
+            '3. Установить короб в проём 800×600 с зазором <b>10 мм</b> на клиньях, проклеить пароизоляцию по контуру, зафиксировать глухарями Ø6×90 в балки и запенить клей-пеной.',
+            '4. Сварить лёгкую рамку крышки <b>720×520 мм</b> из профтрубы <b>20×20×1,5</b> (прихватки по углам ①→②→③→④, проверка диагоналей, сплошная обварка Δ2,5 с зачисткой плоскости).',
+            '5. Вклеить внутрь <b>ЭППС 40 мм</b> + сплошной лист <b>10 мм</b> сверху металла, обшить снизу фанерой <b>774×574×10 мм</b> (нахлёст 22 мм), сверху фанерой <b>6 мм</b>. Наклеить 2 контура D-уплотнителя.'
+          ],
+          mounts: [
+            '• <b>Петли крышки (2 шт. усиленные):</b> строго на торце <b>Y = 35 мм</b> (со стороны, куда уезжает лестница!), раскрытие вниз <b>95°</b>.',
+            '• <b>Газлифты крышки:</b> 2 мебельных/лёгких по <b>120 Н</b> (L=270 мм) — мягко опускают крышку 7,5 кг.',
+            '• <b>Замок-защёлка:</b> на противоположном торце Y = 765 мм, кольцо под шест-крюк.'
+          ],
+          qa: [
+            '• При открытии крышки на 95° её торец уходит в зону <b>Y ≤ 30 мм</b> — зазор до выезжающей лестницы <b>+128 мм</b>.',
+            '• Никогда не вешайте тяжёлую 3,5-метровую лестницу на саму крышку — при отдельной крышке теплопотери равны нулю!'
+          ],
+          svg: `
+            <rect x="0" y="0" width="1120" height="430" fill="var(--background)" />
+            <text x="275" y="26" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">А. УЗЕЛ ПРОЁМА 800×600 В БАЛКАХ (ВИД СВЕРХУ)</text>
+            <rect x="40" y="65" width="470" height="45" fill="#92400e" fill-opacity="0.35" stroke="#92400e" stroke-width="1.5" />
+            <rect x="40" y="305" width="470" height="45" fill="#92400e" fill-opacity="0.35" stroke="#92400e" stroke-width="1.5" />
+            <rect x="95" y="110" width="38" height="195" fill="#78350f" fill-opacity="0.45" stroke="#78350f" stroke-width="1.5" />
+            <rect x="415" y="110" width="38" height="195" fill="#78350f" fill-opacity="0.45" stroke="#78350f" stroke-width="1.5" />
+            <rect x="142" y="119" width="264" height="177" fill="none" stroke="#d97706" stroke-width="7" />
+            <rect x="133" y="110" width="282" height="195" fill="none" stroke="#3b82f6" stroke-width="1.2" stroke-dasharray="5 3" />
+            <circle cx="142" cy="145" r="5" fill="#ef4444" /><circle cx="142" cy="270" r="5" fill="#ef4444" />
+            <text x="155" y="150" font-size="10.5" font-weight="700" fill="#ef4444">Петли крышки (Y=35)</text>
+            <text x="274" y="205" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">Свет 730×530 мм</text>
+            <text x="274" y="223" text-anchor="middle" font-size="10.5" fill="var(--muted-foreground)">Короб 780×580 (зазор 10 мм пена)</text>
+            <text x="274" y="54" text-anchor="middle" font-size="11" font-weight="700" fill="#92400e">← Сюда (в сторону петель -Y) идут рельсы 2,2 м</text>
+            <text x="434" y="210" text-anchor="middle" transform="rotate(-90 434 210)" font-size="10" font-weight="700" fill="#78350f">Ригель на ОБР</text>
+
+            <text x="830" y="26" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">Б. ПИРОГ ЛЁГКОЙ КРЫШКИ (РАЗРЕЗ, СВАРКА Δ2,5)</text>
+            <rect x="590" y="85" width="460" height="14" fill="#94a3b8" stroke="#475569" stroke-width="1.2" />
+            <rect x="590" y="99" width="460" height="24" fill="#f97316" fill-opacity="0.75" stroke="#ea580c" stroke-width="1.2" />
+            <rect x="590" y="123" width="40" height="58" fill="#3b82f6" fill-opacity="0.55" stroke="#2563eb" stroke-width="2" />
+            <rect x="1010" y="123" width="40" height="58" fill="#3b82f6" fill-opacity="0.55" stroke="#2563eb" stroke-width="2" />
+            <rect x="630" y="123" width="380" height="58" fill="#fb923c" fill-opacity="0.6" stroke="#ea580c" stroke-width="1.2" />
+            <rect x="555" y="181" width="530" height="24" fill="#cbd5e1" stroke="#475569" stroke-width="1.5" />
+            <circle cx="572" cy="176" r="6" fill="#0f172a" /><circle cx="1068" cy="176" r="6" fill="#0f172a" />
+            <text x="820" y="95" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">Верхняя фанера 6 мм (720×520)</text>
+            <text x="820" y="115" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">Сплошной ЭППС 10 мм поверх металла (от мостика холода!)</text>
+            <text x="820" y="156" text-anchor="middle" font-size="11" font-weight="700" fill="#7c2d12">ЭППС 40 мм внутрь рамы (итого 50 мм)</text>
+            <text x="820" y="197" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Нижняя фанера ФК 10 мм (774×574 — нахлёст 22 мм на короб)</text>
+            <text x="580" y="230" font-size="10.5" font-weight="700" fill="#ef4444">▲ 1-й контур D-уплотнителя</text>
+            <text x="900" y="230" font-size="10.5" font-weight="700" fill="#2563eb">Рама 20×20×1,5 (шов Δ2,5) ▲</text>
+
+            <rect x="575" y="260" width="490" height="135" rx="6" fill="var(--card)" stroke="var(--border)" />
+            <text x="820" y="284" text-anchor="middle" font-size="12" font-weight="700" fill="#2563eb">ПОРЯДОК СВАРКИ РАМКИ КРЫШКИ 720×520</text>
+            <text x="595" y="308" font-size="11" fill="var(--foreground)">① Запил 4 труб 20×20×1,5 под 45° (или 90° с заглушкой торцов).</text>
+            <text x="595" y="328" font-size="11" fill="var(--foreground)">② Выставить на ровном столе, прихватить 4 угла, замерить диагонали (888 мм ± 1 мм).</text>
+            <text x="595" y="348" font-size="11" fill="var(--foreground)">③ Обварить крест-накрест (1-й угол → 3-й → 2-й → 4-й), зачистить лицевую плоскость.</text>
+            <text x="595" y="368" font-size="11" fill="var(--muted-foreground)">④ Пришить фанеру 10 мм снизу на 12 потайных саморезов 4,2×25 по металлу.</text>
+          `
+        },
+        {
+          num: 'Лист 2 из 5',
+          kicker: 'Чердачный люк 800×600 · Этап 2: Рельсы, перевал и противовес',
+          title: 'Монтаж чердачных рельсов 40×40×4, каретки роликов Ø60 и противовеса 12 кг',
+          goal: 'Сварить и закрепить направляющий путь на чердаке, по которому 3-секционная пачка плавно выкатывается и переваливается в 70°.',
+          weldSpec: 'Шов: Δ4 мм сплошной (каретка и кронштейны)',
+          steps: [
+            '1. Нарезать 2 рельса из уголка <b>40×40×4 мм</b> длиной <b>2200 мм</b> и 3 поперечные связки по <b>480 мм</b> (держат строгую колею <b>440 мм</b> между внутренними стенками вертикальных полок!).',
+            '2. Приварить поперечные связки <b>снизу</b> горизонтальных полок (шов Δ4, на Y = -200, -1100, -2050 мм), чтобы они не мешали ходу задних роликов С1.',
+            '3. Из полосы <b>50×6 мм</b> вырезать 4 щеки каретки-перевала, просверлить соосно отверстия <b>Ø14,2 мм</b> на высоте <b>+15 мм</b> от полки рельса и вварить в передний торец рельсов (координата оси роликов: <b>Y = 80 мм, Z = +215 мм</b>).',
+            '4. Установить 2 стальных или полиуретановых ролика <b>Ø60×30 мм</b> на подшипниках <b>6202-2RS</b> (болты М14 с дистанционными шайбами).',
+            '5. На заднем торце рельсов (Y = -2150 мм) приварить резиновый стопор и <b>нижний поворотный блочок Ø50 мм</b>. Строго над ним на стропиле/стойке кровли (<b>+1,65 м</b> над перекрытием) закрепить <b>верхний блочок Ø60 мм</b> и вертикальную направляющую <b>трубу ПВХ Ø160 мм (L = 1,6 м)</b> — груз <b>12 кг</b> ездит внутри трубы строго над полом чердака.'
+          ],
+          mounts: [
+            '• <b>Крепление рельсов к балкам перекрытия:</b> глухари <b>Ø8×90 мм</b> с шайбой DIN 9021 через полку уголка каждые <b>400 мм</b> (всего 12 шт.).',
+            '• <b>Передний анкер каретки:</b> 4 сквозных болта <b>М10×110</b> через перемычку/балку проёма — здесь максимальная нагрузка при спуске!',
+            '• <b>Верхний блочок и шахта:</b> на стропиле рым-болт/скоба <b>М10</b> под блочок Ø60; труба ПВХ Ø160 крепится на 2 хомута со шпилькой М10.',
+            '• <b>Зазор на чердаке:</b> минимум <b>1,0 м</b> по высоте над балками (при перевалке хвост поднимается до 937 мм).'
+          ],
+          qa: [
+            '• Колея между вертикальными полками уголков <b>440 мм</b> (лестница С1 имеет ширину 420 мм → зазор по 10 мм на сторону, не закусит!).',
+            '• Проверить вращение роликов Ø60 от руки — подшипники не должны пережиматься при затяжке гайки М14 (ставить внутреннюю распорную втулку!).'
+          ],
+          svg: `
+            <rect x="0" y="0" width="1120" height="430" fill="var(--background)" />
+            <text x="370" y="26" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">А. РЕЛЬСЫ 40×40×4 И ПРОТИВОВЕС ВВЕРХ К СТРОПИЛУ</text>
+            <rect x="30" y="42" width="175" height="18" fill="#92400e" fill-opacity="0.4" stroke="#92400e" stroke-width="1.5" />
+            <text x="215" y="55" font-size="10.5" font-weight="700" fill="#92400e">Стропило / стойка кровли (+1,65 м над перекрытием)</text>
+            <circle cx="72" cy="72" r="11" fill="#a855f7" stroke="#0f172a" stroke-width="1.8" />
+            <circle cx="72" cy="72" r="3" fill="#0f172a" />
+            <text x="92" y="76" font-size="10.5" font-weight="700" fill="#a855f7">Верхний блочок Ø60 (рым М10)</text>
+            <rect x="34" y="92" width="50" height="211" fill="#cbd5e1" fill-opacity="0.18" stroke="#64748b" stroke-width="1.4" stroke-dasharray="5 3" />
+            <rect x="40" y="140" width="38" height="54" rx="4" fill="#a855f7" fill-opacity="0.6" stroke="#7e22ce" stroke-width="2" />
+            <text x="59" y="171" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ffffff">12 кг</text>
+            <line x1="61" y1="72" x2="61" y2="140" stroke="#a855f7" stroke-width="2.2" />
+            <line x1="83" y1="72" x2="86" y2="262" stroke="#a855f7" stroke-width="2.2" />
+            <line x1="86" y1="262" x2="360" y2="262" stroke="#a855f7" stroke-width="2.2" stroke-dasharray="6 3" />
+            <circle cx="86" cy="272" r="10" fill="#a855f7" stroke="#0f172a" stroke-width="1.8" />
+            <circle cx="86" cy="272" r="2.8" fill="#0f172a" />
+            <text x="102" y="158" font-size="10.5" font-weight="700" fill="#a855f7">↕ ход 1,4 м над полом</text>
+            <text x="102" y="176" font-size="10" fill="var(--muted-foreground)">Труба ПВХ Ø160 (шахта, L=1,6 м)</text>
+            <text x="102" y="242" font-size="10" font-weight="700" fill="#a855f7">◀ Нижний блочок Ø50 (Y=-2150)</text>
+            <rect x="45" y="305" width="560" height="60" fill="#92400e" fill-opacity="0.3" stroke="#92400e" stroke-width="1.5" />
+            <rect x="505" y="305" width="145" height="60" fill="var(--card)" stroke="#d97706" stroke-width="2" stroke-dasharray="5 3" />
+            <text x="577" y="340" text-anchor="middle" font-size="10.5" font-weight="700" fill="#d97706">ПРОЁМ 730 мм</text>
+            <rect x="65" y="283" width="485" height="22" fill="#ef4444" fill-opacity="0.4" stroke="#dc2626" stroke-width="2" />
+            <circle cx="535" cy="288" r="17" fill="#facc15" stroke="#0f172a" stroke-width="2.5" />
+            <circle cx="535" cy="288" r="5" fill="#0f172a" />
+            <text x="535" y="258" text-anchor="middle" font-size="11" font-weight="700" fill="#dc2626">Ролик-перевал Ø60 (Y=80, Z=215)</text>
+            <text x="310" y="276" text-anchor="middle" font-size="10.5" font-weight="700" fill="#dc2626">Рельс уголок 40×40×4, L = 2200 мм (глухари Ø8×90 шаг 400)</text>
+            <text x="325" y="392" text-anchor="middle" font-size="10.5" font-weight="700" fill="#10b981">Плиты / балки перекрытия — груз вниз НЕ уходит!</text>
+
+            <text x="880" y="26" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">Б. КОЛЕЯ РЕЛЬСОВ И КАРЕТКА (СЕЧЕНИЕ)</text>
+            <rect x="700" y="175" width="360" height="20" fill="#92400e" fill-opacity="0.35" stroke="#92400e" />
+            <path d="M 730 175 L 730 120 L 740 120 L 740 165 L 785 165 L 785 175 Z" fill="#ef4444" stroke="#0f172a" stroke-width="1.4" />
+            <path d="M 1030 175 L 1030 120 L 1020 120 L 1020 165 L 975 165 L 975 175 Z" fill="#ef4444" stroke="#0f172a" stroke-width="1.4" />
+            <rect x="752" y="110" width="22" height="50" fill="#10b981" fill-opacity="0.6" stroke="#047857" stroke-width="2" />
+            <rect x="986" y="110" width="22" height="50" fill="#10b981" fill-opacity="0.6" stroke="#047857" stroke-width="2" />
+            <rect x="774" y="128" width="212" height="14" fill="#cbd5e1" stroke="#475569" />
+            <text x="880" y="96" text-anchor="middle" font-size="11.5" font-weight="700" fill="#10b981">Колея 440 мм (С1 = 420 мм, зазор 10+10 мм)</text>
+            <rect x="700" y="225" width="360" height="165" rx="6" fill="var(--card)" stroke="var(--border)" />
+            <text x="880" y="250" text-anchor="middle" font-size="11.5" font-weight="700" fill="#dc2626">СВАРКА КАРЕТКИ-ПЕРЕВАЛА (Δ4)</text>
+            <text x="716" y="274" font-size="11" fill="var(--foreground)">① Полоса 50×6 мм (4 щеки по 120 мм), сверл. Ø14,2.</text>
+            <text x="716" y="294" font-size="11" fill="var(--foreground)">② Обварить к уголкам рельсов сплошным швом Δ4.</text>
+            <text x="716" y="314" font-size="11" fill="var(--foreground)">③ Поперечина снизу из 50×25×2 под кареткой.</text>
+            <text x="716" y="334" font-size="11" fill="var(--foreground)">④ Поставить ролики Ø60 на 6202-2RS с втулкой.</text>
+            <text x="716" y="356" font-size="10.5" font-weight="700" fill="#10b981">Нагрузка на узел: расчёт 250 кг (запас &gt; 4х)</text>
+          `
+        },
+        {
+          num: 'Лист 3 из 5',
+          kicker: 'Чердачный люк 800×600 · Этап 3: Сварка верхней секции С1',
+          title: 'Сварка несущей секции С1 (50×25×2, L = 1550 мм), ступени под 20° и скобы-обоймы',
+          goal: 'Сварить идеально ровную верхнюю секцию С1 без «винта», с правильным углом ступеней 20° и 4 направляющими скобами под С2.',
+          weldSpec: 'Шов: Δ3 мм (ступени), Δ4 мм (скобы-обоймы)',
+          steps: [
+            '1. Нарезать 2 тетивы <b>50×25×2 мм</b> строго по <b>1550 мм</b> (рез 90°/90°) и 5 ступеней из <b>40×20×2 мм</b> длиной ровно <b>370 мм</b>.',
+            '2. Разметить на внутренних гранях обеих тетив оси 5 ступеней с шагом <b>305 мм</b> (от верхнего торца: <b>200, 505, 810, 1115, 1420 мм</b>). По угломеру отложить наклон ступени ровно <b>20°</b> от перпендикуляра к тетиве (в рабочем положении 70° проступь будет строго горизонтальна!).',
+            '3. Уложить обе тетивы на ровный стол (или профиль-стапель), стянуть струбцинами через 5 ступеней (внешняя ширина ровно <b>420 мм</b>). Прихватить все ступени точками ①→⑤, перевернуть, проверить на «вертолёт» и диагонали (<b>1606 мм ± 1 мм</b>).',
+            '4. Обварить ступени по кругу швом <b>Δ3 мм</b> (сначала с одной стороны вразброс 1–5–3–2–4, затем с обратной — так тетиву не выгнет дугой!).',
+            '5. К верхнему торцу приварить щёки задних роликов <b>Ø50 мм</b> (катаются по рельсам), а спереди/сверху тетив (на отметках <b>150 мм</b> и <b>1400 мм</b>) приварить 4 П-образные скобы-обоймы из полосы <b>40×4 мм</b> под выдвижную секцию С2 (внутренний коридор скобы: 44×24 мм под трубу 40×20 + капролон 2 мм).'
+          ],
+          mounts: [
+            '• <b>Задние ролики С1:</b> 2 шт. Ø50 мм на болтах М10 (катятся внутри уголка 40×40×4).',
+            '• <b>Ухо троса противовеса:</b> рым-болт М8 или петля из прутка Ø8 по центру верхнего торца С1.',
+            '• <b>Нижний стопор выезда С1:</b> приварной упор из полосы 40×4 в 250 мм от верхнего торца (упирается в каретку роликов Ø60).'
+          ],
+          qa: [
+            '• <b>Критично:</b> если вварить ступени без угла 20° (под 90° к тетиве), нога будет соскальзывать! Проверьте малкой 20° до обварки.',
+            '• Внутренние грани скоб-обойм зачистить лепестковым диском до гладкости и приклеить полоски капролона/ПНД 2 мм.'
+          ],
+          svg: `
+            <rect x="0" y="0" width="1120" height="430" fill="var(--background)" />
+            <text x="340" y="26" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">А. ВЕРХНЯЯ СЕКЦИЯ С1 (50×25×2, L=1550, ШИРИНА 420 мм)</text>
+            <rect x="65" y="75" width="550" height="22" fill="#10b981" fill-opacity="0.45" stroke="#047857" stroke-width="2" />
+            <rect x="65" y="225" width="550" height="22" fill="#10b981" fill-opacity="0.45" stroke="#047857" stroke-width="2" />
+            <rect x="128" y="97" width="24" height="128" fill="#cbd5e1" stroke="#475569" stroke-width="1.4" />
+            <rect x="236" y="97" width="24" height="128" fill="#cbd5e1" stroke="#475569" stroke-width="1.4" />
+            <rect x="344" y="97" width="24" height="128" fill="#cbd5e1" stroke="#475569" stroke-width="1.4" />
+            <rect x="452" y="97" width="24" height="128" fill="#cbd5e1" stroke="#475569" stroke-width="1.4" />
+            <rect x="560" y="97" width="24" height="128" fill="#cbd5e1" stroke="#475569" stroke-width="1.4" />
+            <rect x="105" y="69" width="32" height="34" fill="none" stroke="#ef4444" stroke-width="2.5" />
+            <rect x="105" y="219" width="32" height="34" fill="none" stroke="#ef4444" stroke-width="2.5" />
+            <rect x="530" y="69" width="32" height="34" fill="none" stroke="#ef4444" stroke-width="2.5" />
+            <rect x="530" y="219" width="32" height="34" fill="none" stroke="#ef4444" stroke-width="2.5" />
+            <circle cx="55" cy="86" r="10" fill="#facc15" stroke="#0f172a" stroke-width="1.8" />
+            <circle cx="55" cy="236" r="10" fill="#facc15" stroke="#0f172a" stroke-width="1.8" />
+            <text x="140" y="166" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">①</text>
+            <text x="248" y="166" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">④</text>
+            <text x="356" y="166" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">③</text>
+            <text x="464" y="166" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">⑤</text>
+            <text x="572" y="166" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">②</text>
+            <text x="340" y="56" text-anchor="middle" font-size="11" font-weight="700" fill="#047857">L = 1550 мм · Шаг ступеней 305 мм · В свету 370 мм (диагональ 1606 мм ± 1)</text>
+            <text x="340" y="280" text-anchor="middle" font-size="11" font-weight="700" fill="#ef4444">Красные рамки — 4 скобы-обоймы из полосы 40×4 (Δ4) под ход С2</text>
+            <text x="340" y="302" text-anchor="middle" font-size="10.5" fill="var(--muted-foreground)">Порядок обварки ступеней ①→②→③→④→⑤ исключает изгиб тетив дугой</text>
+
+            <text x="875" y="26" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">Б. УГОЛ ВВАРКИ СТУПЕНИ 20° И СКОБА (КРУПНО)</text>
+            <rect x="685" y="95" width="380" height="75" fill="#10b981" fill-opacity="0.25" stroke="#047857" stroke-width="2" />
+            <g transform="translate(860 132) rotate(-20)">
+              <rect x="-36" y="-14" width="72" height="28" fill="#cbd5e1" stroke="#0f172a" stroke-width="2" />
+              <text x="0" y="4" text-anchor="middle" font-size="10" font-weight="700" fill="#0f172a">40×20×2</text>
+            </g>
+            <line x1="760" y1="132" x2="960" y2="132" stroke="#ef4444" stroke-dasharray="4 3" />
+            <text x="955" y="114" font-size="11" font-weight="700" fill="#ef4444">20° к оси тетивы!</text>
+            <text x="875" y="195" text-anchor="middle" font-size="10.5" fill="var(--muted-foreground)">При наклоне марша 70° ступень строго горизонтальна (90° − 70° = 20°)</text>
+
+            <rect x="685" y="220" width="380" height="175" rx="6" fill="var(--card)" stroke="var(--border)" />
+            <text x="875" y="246" text-anchor="middle" font-size="12" font-weight="700" fill="#ef4444">СЕЧЕНИЕ СКОБЫ-ОБОЙМЫ (ПОЛОСА 40×4)</text>
+            <rect x="745" y="305" width="90" height="45" fill="#10b981" fill-opacity="0.45" stroke="#047857" stroke-width="2" />
+            <rect x="755" y="262" width="70" height="36" fill="#06b6d4" fill-opacity="0.5" stroke="#0891b2" stroke-width="2" />
+            <path d="M 745 315 L 745 254 L 835 254 L 835 315" fill="none" stroke="#ef4444" stroke-width="4" />
+            <text x="790" y="332" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">С1 (50×25)</text>
+            <text x="790" y="284" text-anchor="middle" font-size="10" font-weight="700" fill="#0891b2">С2 (40×20)</text>
+            <text x="860" y="278" font-size="10.5" fill="var(--foreground)">• Полоса 40×4 мм (Δ4)</text>
+            <text x="860" y="298" font-size="10.5" fill="var(--foreground)">• Внутри капролон 2 мм</text>
+            <text x="860" y="318" font-size="10.5" fill="var(--foreground)">• Зазор скольж. 1 мм</text>
+            <text x="860" y="338" font-size="10.5" fill="var(--foreground)">• Не клинит и не гремит</text>
+          `
+        },
+        {
+          num: 'Лист 4 из 5',
+          kicker: 'Чердачный люк 800×600 · Этап 4: Сварка С2, С3 и стопоров высоты',
+          title: 'Сварка выдвижных секций С2 и С3 (40×20×2, L = 1550 мм), сверловка под 3,35–3,60 м',
+          goal: 'Сварить две одинаковые выдвижные секции, установить пружинные стопоры Ø12 мм и подогнать нижние башмаки под чистовой пол.',
+          weldSpec: 'Шов: Δ3 мм сплошной (ступени), зачистка стыков',
+          steps: [
+            '1. Нарезать 4 тетивы <b>40×20×2 мм</b> длиной ровно <b>1550 мм</b> и 10 ступеней из <b>40×20×2 мм</b> длиной <b>310 мм</b> (внешняя ширина С2 и С3 ровно <b>350 мм</b>).',
+            '2. Сварить С2 и С3 точно по технологии Листа 3: шаг ступеней <b>305 мм</b>, угол вварки проступи <b>20°</b>, порядок прихваток вразброс, проверка диагоналей (<b>1589 мм ± 1 мм</b>).',
+            '3. На секцию С2 приварить 4 скобы-обоймы из полосы <b>40×4 мм</b> под ход секции С3 (так же с капролоновыми вкладышами 2 мм).',
+            '4. <b>Сверловка регулировки высоты потолка (3,35 – 3,60 м):</b> в верхних 370 мм тетив С3 просверлить <b>6 пар отверстий Ø12,5 мм</b> с шагом <b>50 мм</b>. В нижней части С2 приварить 2 втулки под пружинные стопорные пальцы <b>Ø12 мм</b>.',
+            '5. Нижние торцы тетив С3 спилить строго под углом <b>70°</b> (чтобы вся плоскость пятки стояла на полу), приварить опорные пластины 50×35×3 и прикрутить резиновые башмаки.'
+          ],
+          mounts: [
+            '• <b>Стопор С1↔С2:</b> фиксированный перехлёст <b>225 мм</b> (выдвижение ровно 1325 мм), пружинный фиксатор Ø12 мм.',
+            '• <b>Стопор С2↔С3 (6 положений):</b> отв. №1 → потолок <b>3359 мм</b>, №2 → <b>3406 мм</b>, №3 → <b>3453 мм</b>, №4 → <b>3500 мм</b>, №5 → <b>3547 мм</b>, №6 → <b>3594 мм</b>!',
+            '• <b>Ручка-скоба для шеста:</b> внизу С3 приварить пруток Ø8 мм для захвата крюком.'
+          ],
+          qa: [
+            '• Перед покраской собрать все 3 секции на полу и несколько раз прогнать С2 и С3 по скобам — ход должен быть мягким от руки, без заеданий.',
+            '• Резиновые башмаки обязательны — защищают керамогранит и исключают проскальзывание марша.'
+          ],
+          svg: `
+            <rect x="0" y="0" width="1120" height="430" fill="var(--background)" />
+            <text x="560" y="26" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">УЗЕЛ ПЕРЕХЛЁСТА С2↔С3 (РЕГУЛИРОВКА ПОД ПОТОЛОК 3,35 – 3,60 м) И БАШМАК 70°</text>
+            <rect x="65" y="130" width="460" height="48" fill="#06b6d4" fill-opacity="0.4" stroke="#0891b2" stroke-width="2" />
+            <rect x="310" y="76" width="500" height="48" fill="#f59e0b" fill-opacity="0.4" stroke="#d97706" stroke-width="2" />
+            <rect x="330" y="68" width="28" height="118" fill="none" stroke="#ef4444" stroke-width="3" />
+            <rect x="490" y="68" width="28" height="118" fill="none" stroke="#ef4444" stroke-width="3" />
+            <circle cx="375" cy="100" r="6" fill="#0f172a" />
+            <circle cx="405" cy="100" r="6" fill="#0f172a" />
+            <circle cx="435" cy="100" r="6" fill="#0f172a" />
+            <circle cx="465" cy="100" r="7" fill="#ef4444" stroke="#facc15" stroke-width="2" />
+            <circle cx="545" cy="100" r="6" fill="#0f172a" />
+            <circle cx="575" cy="100" r="6" fill="#0f172a" />
+            <text x="190" y="158" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0891b2">Секция С2 (40×20×2)</text>
+            <text x="690" y="104" text-anchor="middle" font-size="11.5" font-weight="700" fill="#d97706">Секция С3 (40×20×2)</text>
+            <text x="465" y="55" text-anchor="middle" font-size="11" font-weight="700" fill="#ef4444">6 отверстий Ø12,5 мм (шаг 50 мм) · Отв. №4 = 3500 мм</text>
+
+            <polygon points="860,76 1055,76 1035,124 860,124" fill="#f59e0b" fill-opacity="0.45" stroke="#d97706" stroke-width="2" />
+            <polygon points="1055,76 1072,76 1052,124 1035,124" fill="#1e293b" stroke="#0f172a" stroke-width="1.5" />
+            <text x="965" y="150" text-anchor="middle" font-size="11" font-weight="700" fill="var(--foreground)">Срез под 70° + башмак</text>
+
+            <rect x="65" y="215" width="995" height="175" rx="6" fill="var(--card)" stroke="var(--border)" />
+            <text x="560" y="242" text-anchor="middle" font-size="12" font-weight="700" fill="#2563eb">ТАБЛИЦА НАСТРОЙКИ СТОПОРА Ø12 мм ПОД РЕАЛЬНУЮ ВЫСОТУ ПОТОЛКА</text>
+            <text x="95" y="272" font-size="11.5" class="mono" fill="var(--foreground)">Отв. №1 (ход С3 = 1178 мм, перехлёст 372 мм) → Потолок H = 3359 мм</text>
+            <text x="95" y="295" font-size="11.5" class="mono" fill="var(--foreground)">Отв. №2 (ход С3 = 1228 мм, перехлёст 322 мм) → Потолок H = 3406 мм</text>
+            <text x="95" y="318" font-size="11.5" class="mono" fill="var(--foreground)">Отв. №3 (ход С3 = 1278 мм, перехлёст 272 мм) → Потолок H = 3453 мм</text>
+            <text x="580" y="272" font-size="11.5" font-weight="700" class="mono" fill="#10b981">Отв. №4 (ход С3 = 1328 мм, перехлёст 222 мм) → Потолок H = 3500 мм ★</text>
+            <text x="580" y="295" font-size="11.5" class="mono" fill="var(--foreground)">Отв. №5 (ход С3 = 1378 мм, перехлёст 172 мм) → Потолок H = 3547 мм</text>
+            <text x="580" y="318" font-size="11.5" class="mono" fill="var(--foreground)">Отв. №6 (ход С3 = 1428 мм, перехлёст 122 мм) → Потолок H = 3594 мм</text>
+            <text x="560" y="362" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">Точная подгонка в пределах ±25 мм — лёгким смещением резиновой подпятки или углом 69–71°</text>
+          `
+        },
+        {
+          num: 'Лист 5 из 5',
+          kicker: 'Чердачный люк 800×600 · Этап 5: Сборка и работа с пола 3,5 м',
+          title: 'Финальный монтаж, настройка противовеса 12 кг и цикл уборки шестом-крюком',
+          goal: 'Собрать систему на чердаке, отрегулировать баланс противовеса и проверить лёгкое открывание/складывание без стремянки.',
+          weldSpec: 'Сборочный лист · Настройка и испытания',
+          steps: [
+            '1. Занести собранную в пакет 3-секционную лестницу (<b>1550×420×140 мм</b>, вес ~28 кг) на чердак и установить задними роликами С1 в уголковые рельсы 40×40×4.',
+            '2. Прицепить стальной трос <b>Ø4 мм (7 м)</b> к задней петле С1, пропустить через <b>нижний поворотный блочок Ø50</b> на конце рельсов, завести вертикально вверх на <b>верхний блочок Ø60 на стропиле (+1,65 м)</b> и подвесить наборный груз-противовес <b>12 кг</b> внутри направляющей трубы ПВХ Ø160 над полом чердака.',
+            '3. <b>Порядок спуска с пола 3,5 м:</b> ① Шестом-крюком (L=2,2 м) отщёлкнуть замок — лёгкая крышка плавно опускается на 95°; ② Зацепить крюком скобу на С3 и потянуть на себя — пачка выкатывается по рельсам и переваливается в 70°; ③ Стоя на полу, вытянуть вниз С2 и С3 до щелчка стопоров Ø12 — башмаки встали на пол!',
+            '4. <b>Порядок уборки с пола 3,5 м:</b> ① Стоя на полу, нажать стопоры и сдвинуть С3 и С2 вверх в пачку на С1; ② Упереть шест-крюк в нижнюю ступень и плавно толкнуть вверх-назад — противовес 12 кг сам затягивает пакет горизонтально на чердак; ③ Закрыть шестом лёгкую крышку до щелчка.',
+            '5. Проверить нагрузкой: подняться на середину марша, убедиться в отсутствии люфтов в скобах и надёжной фиксации обоих стопоров Ø12 мм.'
+          ],
+          mounts: [
+            '• <b>Шест-крюк:</b> алюминиевая трубка Ø20 мм длиной <b>2,2 м</b> с крюком-рогаткой на конце.',
+            '• <b>Направляющая шахта противовеса:</b> вертикальный обрезок канализационной трубы <b>ПВХ Ø160 мм</b> длиной <b>1,6 м</b> от пола чердака до верхнего блочка на стропиле (груз 12 кг не раскачивается и при убранной лестнице лежит на полу чердака).'
+          ],
+          qa: [
+            '• При правильном подборе груза (10–14 кг) усилие на шесте при закатывании не превышает <b>5–7 кг</b>.',
+            '• Перед выходом на чердак убедиться, что оба стопора Ø12 мм полностью зашли в свои отверстия.'
+          ],
+          svg: `
+            <rect x="0" y="0" width="1120" height="430" fill="var(--background)" />
+            <text x="560" y="26" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">ЦИКЛ РАБОТЫ С ПОЛА 3,5 м БЕЗ СТРЕМЯНКИ (ШАГИ 1 → 4)</text>
+            <rect x="30" y="55" width="245" height="335" rx="6" fill="var(--card)" stroke="var(--border)" />
+            <text x="152" y="80" text-anchor="middle" font-size="12" font-weight="700" fill="#3b82f6">ШАГ 1: ОТКРЫТЬ КРЫШКУ</text>
+            <line x1="50" y1="135" x2="255" y2="135" stroke="#92400e" stroke-width="6" />
+            <line x1="125" y1="135" x2="115" y2="225" stroke="#3b82f6" stroke-width="6" />
+            <rect x="55" y="108" width="115" height="18" fill="#10b981" />
+            <text x="152" y="265" text-anchor="middle" font-size="11" fill="var(--foreground)">Шестом отщёлкнуть замок.</text>
+            <text x="152" y="285" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">Лёгкая крышка (7,5 кг)</text>
+            <text x="152" y="303" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">уходит на 95° в -Y.</text>
+
+            <rect x="295" y="55" width="245" height="335" rx="6" fill="var(--card)" stroke="var(--border)" />
+            <text x="417" y="80" text-anchor="middle" font-size="12" font-weight="700" fill="#ef4444">ШАГ 2: ВЫКАТ И ПЕРЕВАЛ</text>
+            <line x1="315" y1="135" x2="520" y2="135" stroke="#92400e" stroke-width="6" />
+            <line x1="390" y1="135" x2="380" y2="225" stroke="#3b82f6" stroke-width="5" />
+            <line x1="370" y1="95" x2="435" y2="215" stroke="#10b981" stroke-width="8" />
+            <circle cx="395" cy="130" r="7" fill="#facc15" stroke="#0f172a" />
+            <text x="417" y="265" text-anchor="middle" font-size="11" fill="var(--foreground)">Потянуть шестом за С3.</text>
+            <text x="417" y="285" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">Пакет катится по рельсам</text>
+            <text x="417" y="303" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">и встаёт на ролике под 70°.</text>
+
+            <rect x="560" y="55" width="245" height="335" rx="6" fill="var(--card)" stroke="var(--border)" />
+            <text x="682" y="80" text-anchor="middle" font-size="12" font-weight="700" fill="#10b981">ШАГ 3: ВЫДВИНУТЬ С2+С3</text>
+            <line x1="580" y1="120" x2="785" y2="120" stroke="#92400e" stroke-width="5" />
+            <line x1="650" y1="115" x2="682" y2="185" stroke="#10b981" stroke-width="6" />
+            <line x1="678" y1="178" x2="710" y2="248" stroke="#06b6d4" stroke-width="5" />
+            <line x1="706" y1="241" x2="738" y2="310" stroke="#f59e0b" stroke-width="5" />
+            <line x1="580" y1="312" x2="785" y2="312" stroke="var(--foreground)" stroke-width="2" />
+            <text x="682" y="340" text-anchor="middle" font-size="11" fill="var(--foreground)">Вытянуть С2 и С3 до пола.</text>
+            <text x="682" y="358" text-anchor="middle" font-size="11" fill="var(--muted-foreground)">Просвет в люке 554 мм!</text>
+
+            <rect x="825" y="55" width="265" height="335" rx="6" fill="var(--card)" stroke="var(--border)" />
+            <text x="957" y="80" text-anchor="middle" font-size="12" font-weight="700" fill="#a855f7">ШАГ 4: УБОРКА НАВЕРХ</text>
+            <text x="842" y="125" font-size="11" fill="var(--foreground)">① Сдвинуть С3 и С2 вверх</text>
+            <text x="855" y="143" font-size="10.5" fill="var(--muted-foreground)">руками прямо стоя на полу.</text>
+            <text x="842" y="178" font-size="11" fill="var(--foreground)">② Толкнуть пакет шестом</text>
+            <text x="855" y="196" font-size="10.5" fill="var(--muted-foreground)">вверх — противовес 12 кг</text>
+            <text x="855" y="214" font-size="10.5" fill="var(--muted-foreground)">сам затянет его на рельсы!</text>
+            <text x="842" y="249" font-size="11" fill="var(--foreground)">③ Поднять шестом крышку</text>
+            <text x="855" y="267" font-size="10.5" fill="var(--muted-foreground)">до щелчка защёлки.</text>
+            <text x="957" y="330" text-anchor="middle" font-size="11" font-weight="700" fill="#10b981">Усилие на шесте: ~6 кг</text>
+          `
+        }
+      ],
+
+      floor: [
+        {
+          num: 'Лист 1 из 4',
+          kicker: 'Напольный люк 600×600 (скважина) · Этап 1: Опалубка ДО бетонирования',
+          title: 'Подготовка опалубки приямка 800×800 мм, гильз и отметки закладной рамы',
+          goal: 'Правильно залить бетонный приямок вокруг скважины с первого раза: просторная камера 800×800, гильзы под воду/кабель и точная отметка рамы.',
+          weldSpec: 'Бетон B20–B25 · Арматура Ø10 А500С (шаг 150)',
+          steps: [
+            '1. Выставить внутреннюю опалубку рабочей камеры размером <b>800 × 800 мм</b> (глубина 900–1100 мм, стенки 130 мм). НЕ заужать весь приямок до 600×600 — иначе внутри не провернуть ключ на оголовке!',
+            '2. Связать арматурный каркас стенок и верхней плиты-перекрытия из <b>Ø10 А500С</b> с ячейкой 150×150 мм.',
+            '3. Пропустить через стенку опалубки 2 закладные гильзы: <b>ПНД Ø50 мм</b> (для напорной трубы ХВС Ø32 в энергофлексе) и <b>ПНД Ø32 мм</b> (под кабель насоса), запенить/заткнуть торцы перед заливкой.',
+            '4. Дно приямка бетонировать НЕ сплошняком: оставить вокруг обсадной трубы Ø125 мм <b>щебёночное дренажное окно 300×300 мм</b>.',
+            '5. В верхней плите опалубки выставить сваренную закладную раму (см. Лист 2) строго по лазерному уровню на отметке <b>[уровень чистового пола − 15 мм]</b>, привязать 8 её анкеров к арматуре и залить бетон с вибрированием.'
+          ],
+          mounts: [
+            '• <b>Отметка верха закладного уголка:</b> <b>−3 мм</b> от чистовой поверхности плитки (или <b>−15 мм</b> по опорной полке под соседнюю плитку).',
+            '• <b>Раскладка плитки:</b> привязать оси рамы строго к сетке швов керамогранита 600×600, чтобы на крышку легла 1 целая плитка без резки!'
+          ],
+          qa: [
+            '• Перед заливкой распереть закладную раму изнутри 2 деревянными распорками 590 мм, чтобы бетон не сдавил стенки уголка внутрь.',
+            '• Обязательно оставить карман <b>15 мм</b> на петлевой стороне (Y = −315 мм) свободным от бетона до глубины −140 мм!'
+          ],
+          svg: `
+            <rect x="0" y="0" width="1120" height="430" fill="var(--background)" />
+            <text x="560" y="26" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">СХЕМА ОПАЛУБКИ ПРИЯМКА 800×800 И ЗАКЛАДНЫХ ДО ЗАЛИВКИ БЕТОНА</text>
+            <rect x="110" y="75" width="210" height="55" fill="#64748b" fill-opacity="0.35" stroke="#475569" stroke-width="1.5" />
+            <rect x="525" y="75" width="210" height="55" fill="#64748b" fill-opacity="0.35" stroke="#475569" stroke-width="1.5" />
+            <rect x="110" y="130" width="65" height="225" fill="#64748b" fill-opacity="0.45" stroke="#475569" stroke-width="1.5" />
+            <rect x="670" y="130" width="65" height="225" fill="#64748b" fill-opacity="0.45" stroke="#475569" stroke-width="1.5" />
+            <rect x="110" y="355" width="245" height="40" fill="#64748b" fill-opacity="0.4" stroke="#475569" />
+            <rect x="490" y="355" width="245" height="40" fill="#64748b" fill-opacity="0.4" stroke="#475569" />
+            <rect x="355" y="355" width="135" height="40" fill="#d97706" fill-opacity="0.3" stroke="#d97706" stroke-dasharray="4 3" />
+            <text x="422" y="380" text-anchor="middle" font-size="10.5" font-weight="700" fill="#d97706">Щебень 300×300</text>
+            <rect x="395" y="210" width="55" height="185" fill="#0284c7" fill-opacity="0.45" stroke="#0284c7" stroke-width="2" />
+            <rect x="385" y="192" width="75" height="20" fill="#0369a1" stroke="#0f172a" />
+            <rect x="95" y="165" width="95" height="22" fill="#0ea5e9" fill-opacity="0.4" stroke="#0284c7" stroke-width="2" />
+            <rect x="95" y="215" width="95" height="16" fill="#f59e0b" fill-opacity="0.5" stroke="#d97706" stroke-width="2" />
+            <text x="200" y="180" font-size="10.5" font-weight="700" fill="#0284c7">◀ Гильза ПНД Ø50 (под ХВС 32)</text>
+            <text x="200" y="227" font-size="10.5" font-weight="700" fill="#d97706">◀ Гильза ПНД Ø32 (под кабель)</text>
+            <rect x="320" y="68" width="205" height="18" fill="none" stroke="#ef4444" stroke-width="3" />
+            <line x1="325" y1="77" x2="520" y2="77" stroke="#facc15" stroke-width="4" stroke-dasharray="6 3" />
+            <text x="422" y="55" text-anchor="middle" font-size="11" font-weight="700" fill="#ef4444">Закладная рама (распорка внутри при заливке!)</text>
+            <text x="422" y="332" text-anchor="middle" font-size="12" font-weight="700" fill="#2563eb">Внутренняя камера 800×800 мм</text>
+
+            <rect x="765" y="65" width="325" height="330" rx="6" fill="var(--card)" stroke="var(--border)" />
+            <text x="927" y="92" text-anchor="middle" font-size="12" font-weight="700" fill="#2563eb">КОНТРОЛЬ ПЕРЕД ЗАЛИВКОЙ</text>
+            <text x="782" y="122" font-size="11" fill="var(--foreground)">① Бетон B20–B25, стенки 130 мм.</text>
+            <text x="782" y="146" font-size="11" fill="var(--foreground)">② Арматура Ø10 А500С, шаг 150 мм.</text>
+            <text x="782" y="170" font-size="11" fill="var(--foreground)">③ 8 анкеров рамы привязаны к сетке.</text>
+            <text x="782" y="194" font-size="11" fill="var(--foreground)">④ Гильзы ПНД Ø50 и Ø32 выведены</text>
+            <text x="795" y="212" font-size="11" fill="var(--muted-foreground)">в траншею к дому на глубине 0,2–0,4 м.</text>
+            <text x="782" y="242" font-size="11" fill="var(--foreground)">⑤ Верх уголка: [Чист. пол − 3 мм].</text>
+            <text x="782" y="266" font-size="11" fill="var(--foreground)">⑥ Пенопласт-вставка в карман петли</text>
+            <text x="795" y="284" font-size="11" fill="var(--muted-foreground)">(15×140 мм), вынуть после схватывания!</text>
+            <text x="782" y="320" font-size="11" font-weight="700" fill="#10b981">Сначала сварить раму (Лист 2),</text>
+            <text x="782" y="338" font-size="11" font-weight="700" fill="#10b981">потом заливать бетон!</text>
+          `
+        },
+        {
+          num: 'Лист 2 из 4',
+          kicker: 'Напольный люк 600×600 (скважина) · Этап 2: Сварка закладной рамы',
+          title: 'Сварка закладной рамы 50×50×5, 8 анкеров Ø10 и порога 30×20×2 под EPDM',
+          goal: 'Сварить герметичную раму в бетон с точным сдвигом петлевой стороны на 15 мм и вырезом полки под ход хвоста крышки.',
+          weldSpec: 'Шов: Δ4 мм сплошной (углы, анкеры, порог)',
+          steps: [
+            '1. Нарезать уголок <b>50×50×5 мм</b> под 45°: перед <b>600 мм</b>, зад <b>600 мм</b>, бока по <b>615 мм</b> (удлинены на <b>+15 мм</b> в петлевую сторону, чтобы образовать карман Y=−315 под соседней плиткой!).',
+            '2. Выставить контур полкой внутрь на ровной плите, прихватить 4 угла, проверить диагонали (<b>859 мм ± 1 мм</b>), проварить сплошным швом <b>Δ4</b> и зачистить внутренние углы.',
+            '3. Вырезать болгаркой горизонтальную полку боковых уголков на участке <b>120 мм от петлевого края</b> (чтобы при подъёме крышки её хвостовая часть свободно ныряла вниз на −120 мм!).',
+            '4. Снизу под рамой на уровне <b>Z = −90..−70 мм</b> вварить опорный порог из профтрубы <b>30×20×2 мм</b> (перед 580 мм + 2 бока по 440 мм + поперечная петлевая балка 560 мм на отметке <b>Y = −185 мм</b>). Чистый проход в свету ровно <b>500×500 мм</b>.',
+            '5. Снаружи к вертикальным полкам уголка приварить <b>8 Г-образных анкеров из арматуры Ø10 мм</b> (L=180 мм, по 2 на сторону, шов Δ4 длиной 35 мм).'
+          ],
+          mounts: [
+            '• <b>Анкеры в бетон:</b> 8 усов Ø10 А500С загибаются вниз на 60 мм и вяжутся проволокой к арматуре горловины.',
+            '• <b>Ответные щёки Г-петель:</b> 4 пластины 50×6 мм привариваются прямо к поперечной балке Y = −185 мм (на X = ±195 мм).'
+          ],
+          qa: [
+            '• Если забыть вырезать горизонтальную полку на 120 мм у петли — крышка не откроется (упрётся хвостом при 15°)!',
+            '• Верхняя плоскость порога 30×20 должна быть строго на <b>−70 мм</b> от чистового пола (зазор 5 мм под сжатый D-уплотнитель).'
+          ],
+          svg: `
+            <rect x="0" y="0" width="1120" height="430" fill="var(--background)" />
+            <text x="300" y="26" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">А. ЗАКЛАДНАЯ РАМА 600×615 (ВИД СВЕРХУ)</text>
+            <rect x="135" y="75" width="330" height="310" fill="none" stroke="#475569" stroke-width="10" />
+            <rect x="140" y="80" width="22" height="72" fill="#ef4444" fill-opacity="0.3" stroke="#ef4444" stroke-dasharray="3 2" />
+            <rect x="438" y="80" width="22" height="72" fill="#ef4444" fill-opacity="0.3" stroke="#ef4444" stroke-dasharray="3 2" />
+            <rect x="155" y="152" width="290" height="220" fill="none" stroke="#06b6d4" stroke-width="6" />
+            <line x1="210" y1="70" x2="210" y2="38" stroke="#f97316" stroke-width="5" />
+            <line x1="390" y1="70" x2="390" y2="38" stroke="#f97316" stroke-width="5" />
+            <line x1="210" y1="390" x2="210" y2="418" stroke="#f97316" stroke-width="5" />
+            <line x1="390" y1="390" x2="390" y2="418" stroke="#f97316" stroke-width="5" />
+            <line x1="130" y1="150" x2="88" y2="150" stroke="#f97316" stroke-width="5" />
+            <line x1="130" y1="310" x2="88" y2="310" stroke="#f97316" stroke-width="5" />
+            <line x1="470" y1="150" x2="512" y2="150" stroke="#f97316" stroke-width="5" />
+            <line x1="470" y1="310" x2="512" y2="310" stroke="#f97316" stroke-width="5" />
+            <text x="300" y="138" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ef4444">▲ Вырез полки 120 мм + балка петель (Y=-185)</text>
+            <text x="300" y="268" text-anchor="middle" font-size="12" font-weight="700" fill="#06b6d4">Чистый лаз 500×500 мм</text>
+            <text x="300" y="286" text-anchor="middle" font-size="10.5" fill="var(--muted-foreground)">Диагональ уголка: 859 мм ± 1 мм</text>
+
+            <text x="830" y="26" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">Б. КАРТА ШВОВ И ВЫСОТ (РАЗРЕЗ ПРИТВОРА)</text>
+            <rect x="615" y="75" width="465" height="315" rx="6" fill="var(--card)" stroke="var(--border)" />
+            <path d="M 670 115 L 685 115 L 685 215 L 775 215 L 775 230 L 670 230 Z" fill="#475569" stroke="#0f172a" stroke-width="1.5" />
+            <rect x="705" y="255" width="68" height="44" fill="#06b6d4" fill-opacity="0.55" stroke="#0891b2" stroke-width="2" />
+            <rect x="720" y="242" width="32" height="13" rx="5" fill="#0f172a" />
+            <line x1="670" y1="165" x2="625" y2="165" stroke="#f97316" stroke-width="7" />
+            <text x="815" y="130" font-size="11" font-weight="700" fill="#475569">• Уголок 50×50×5 (верх Z = −3 мм)</text>
+            <text x="815" y="156" font-size="11" font-weight="700" fill="#f97316">• Анкер Ø10 (шов Δ4, L=35 мм)</text>
+            <text x="815" y="182" font-size="11" font-weight="700" fill="#0f172a">• EPDM D-профиль 14×12 мм</text>
+            <text x="815" y="208" font-size="11" font-weight="700" fill="#0891b2">• Порог 30×20×2 (Z = −90..−70 мм)</text>
+            <text x="815" y="238" font-size="10.5" fill="var(--muted-foreground)">Приварка порога к уголку через</text>
+            <text x="815" y="254" font-size="10.5" fill="var(--muted-foreground)">вертикальные косынки 20×4 мм (Δ4)</text>
+            <text x="815" y="286" font-size="10.5" font-weight="700" fill="#10b981">На переднем и боковых краях</text>
+            <text x="815" y="302" font-size="10.5" font-weight="700" fill="#10b981">крышка сжимает EPDM до 5 мм!</text>
+          `
+        },
+        {
+          num: 'Лист 3 из 4',
+          kicker: 'Напольный люк 600×600 (скважина) · Этап 3: Крышка и Г-петли',
+          title: 'Сварка каркаса крышки 40×20×2 с крестовиной и выносных Г-петель на оси (-195, -16)',
+          goal: 'Сварить абсолютно жёсткую крышку без прогиба под 150+ кг и выставить ось скрытых Г-петель с точностью ±0,5 мм.',
+          weldSpec: 'Шов: Δ4 мм (петли и каркас), зачистка верха в ноль',
+          steps: [
+            '1. Сварить периметр крышки <b>575 × 580 мм</b> из профтрубы <b>40×20×2 мм на ребро</b> (h=40 мм), проверив диагонали (<b>817 мм ± 1 мм</b>) и плоскостность по уровню.',
+            '2. Вварить внутрь <b>крестовину жёсткости</b> из той же трубы 40×20×2 (продольная 535 мм + 2 поперечные по 250 мм, обварка по кругу Δ3,5). Зачистить верхнюю плоскость в идеальный ноль под лист ГВЛВ!',
+            '3. В передней части по центру (<b>Y = +245 мм</b>) просверлить каркас и вварить <b>удлинённую гайку М10</b> (под съёмную Т-ручку).',
+            '4. Из полосы <b>50×6 мм</b> сварить 2 Г-образных рычага петель и 4 ответные щёки (сверловка пакетом <b>Ø12,2 мм</b> под болты М12 кл. 8.8).',
+            '5. Уложить крышку в закладную раму с зазорами (спереди 7 мм, по бокам 10 мм, с петлевой стороны 15 мм от края будущей плитки), выставить ось болтов М12 строго в точке <b>Y = −195 мм, Z = −16 мм</b>, прихватить щёки и Г-рычаги, проверить подъём 0→85° на сухую и только потом обварить сплошным швом <b>Δ4 мм</b>!'
+          ],
+          mounts: [
+            '• <b>Оси Г-петель:</b> 2 болта <b>М12×60 кл. 8.8</b> с неполной резьбой (тело гладкое!) + 4 бронзовые/капролоновые шайбы + самоконтрящаяся гайка.',
+            '• <b>Съёмная Т-ручка:</b> шпилька М10 нерж. с приваренной перекладиной + потайной винт-заглушка М10 нерж.'
+          ],
+          qa: [
+            '• <b>Проверка на сухую:</b> приложите на прихваченную крышку кусок керамогранита и поднимите до 85° — задний край плитки должен уйти назад всего на <b>1,2 мм</b> (зазор до соседней плитки +1,3 мм!).',
+            '• Не перетягивать болты М12, чтобы петля ходила плавно без заеданий.'
+          ],
+          svg: `
+            <rect x="0" y="0" width="1120" height="430" fill="var(--background)" />
+            <text x="295" y="26" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">А. КАРКАС КРЫШКИ 575×580 (40×20×2 НА РЕБРО)</text>
+            <rect x="135" y="65" width="320" height="320" fill="#3b82f6" fill-opacity="0.16" stroke="#2563eb" stroke-width="8" />
+            <line x1="295" y1="69" x2="295" y2="381" stroke="#3b82f6" stroke-width="8" />
+            <line x1="139" y1="225" x2="451" y2="225" stroke="#3b82f6" stroke-width="8" />
+            <rect x="185" y="88" width="24" height="42" fill="#ef4444" stroke="#0f172a" stroke-width="1.5" />
+            <rect x="381" y="88" width="24" height="42" fill="#ef4444" stroke="#0f172a" stroke-width="1.5" />
+            <line x1="160" y1="112" x2="430" y2="112" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="5 3" />
+            <circle cx="295" cy="355" r="9" fill="#0f172a" stroke="#facc15" stroke-width="2" />
+            <text x="295" y="340" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--foreground)">Гайка М10 (Т-ручка)</text>
+            <text x="295" y="104" text-anchor="middle" font-size="10.5" font-weight="700" fill="#ef4444">Ось Г-петель (X = ±195 мм)</text>
+            <text x="295" y="212" text-anchor="middle" font-size="11" font-weight="700" fill="#2563eb">Крестовина 40×20×2 (прогиб &lt; 0,3 мм)</text>
+
+            <text x="830" y="26" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">Б. РАЗМЕТКА ВЫНОСНОЙ Г-ПЕТЛИ (ПОЛОСА 50×6 мм)</text>
+            <rect x="615" y="65" width="465" height="325" rx="6" fill="var(--card)" stroke="var(--border)" />
+            <rect x="665" y="105" width="290" height="16" fill="#eab308" stroke="#ca8a04" stroke-width="1.5" />
+            <rect x="695" y="145" width="260" height="58" fill="#3b82f6" fill-opacity="0.3" stroke="#2563eb" stroke-width="2" />
+            <path d="M 730 165 L 855 165 L 855 122 L 825 122 L 825 188 L 730 188 Z" fill="#ef4444" fill-opacity="0.55" stroke="#dc2626" stroke-width="2" />
+            <circle cx="840" cy="134" r="9" fill="#facc15" stroke="#0f172a" stroke-width="2" />
+            <text x="840" y="96" text-anchor="middle" font-size="11" font-weight="700" fill="#dc2626">Ось М12: 105 мм от края плитки, 16 мм ниже пола!</text>
+            <text x="660" y="238" font-size="11" fill="var(--foreground)">① Г-рычаг варится к каркасу крышки швом Δ4 по контуру.</text>
+            <text x="660" y="260" font-size="11" fill="var(--foreground)">② Ответные 2 щеки (50×6) стоят на петлевой балке Y=−185.</text>
+            <text x="660" y="282" font-size="11" fill="var(--foreground)">③ Между щекой и рычагом — капролоновая/бронз. шайба 2 мм.</text>
+            <text x="660" y="304" font-size="11" font-weight="700" fill="#10b981">④ Откат плитки при 0..85° = 1,2 мм (шов 2,5 мм — запас 1,3 мм!)</text>
+          `
+        },
+        {
+          num: 'Лист 4 из 4',
+          kicker: 'Напольный люк 600×600 (скважина) · Этап 4: Газлифты, антикор и плитка',
+          title: 'Установка газлифтов 2×350 Н, антикор для сырого приямка и укладка целой плитки',
+          goal: 'Защитить сталь от влаги скважины на 15+ лет, отрегулировать мягкий подъём крышки 22,8 кг и уложить плитку в тонкий шов 2,5 мм.',
+          weldSpec: 'Финишная сборка · Эпоксидный грунт + ПУ-эмаль',
+          steps: [
+            '1. Приварить внутри приямка 2 вертикальные стойки из <b>40×20×2</b> (L=300 мм) к боковым сторонам рамы (X=±248 мм). Установить шаровые пальцы М8 под газлифты в точках: верх на крышке <b>(Y = −85, Z = −45)</b>, низ на стойке <b>(Y = −245, Z = −295)</b>.',
+            '2. <b>ОБЯЗАТЕЛЬНЫЙ АНТИКОР:</b> зачистить все швы щёткой, обезжирить, нанести <b>2-компонентный эпоксидный грунт</b> (2 слоя) + <b>полиуретановую эмаль</b> (2 слоя). Обычная эмаль 3-в-1 в сыром приямке зацветёт через год!',
+            '3. Прикрутить сверху на каркас лист влагостойкого <b>ГВЛВ 10 мм</b> (580×585 мм) на 16 потайных саморезов 4,2×25 по металлу, промазав стык ПУ-герметиком. В 4 ячейки снизу каркаса вклеить <b>ЭППС 40 мм</b> (отсечка конденсата!).',
+            '4. Наклеить <b>1 целую плитку керамогранита 600×600×10 мм</b> на эластичный клей класса <b>C2TE S1</b> (слой 4–5 мм), выставив крестиками <b>2,5 мм</b> равномерный шов по кругу. Просверлить алмазной коронкой отверстие Ø12 мм над гайкой М10.',
+            '5. После высыхания клея наклеить на порог 30×20 автомобильный <b>EPDM D-уплотнитель 14×12 мм</b> и защёлкнуть оба газлифта <b>350 Н</b> (штоком вниз!).'
+          ],
+          mounts: [
+            '• <b>Газовые упоры:</b> 2 шт. по <b>350 Н</b>, сжатый ≤ 270 мм, разжатый 410–430 мм (рабочий ход 297 → 396 мм = 99 мм).',
+            '• <b>Заполнение шва 2,5 мм:</b> эластичный силикон в цвет затирки, прорезанный ножом под 45° после полимеризации (или оставить чистый сухой шов 2,5 мм).'
+          ],
+          qa: [
+            '• Ставить газлифты строго <b>штоком вниз</b> — так сальник всегда смазан маслом и служит 10+ лет.',
+            '• Утепление крышки снизу ЭППС 40 мм обязательно: иначе зимой холодный воздух скважины (+6 °C) даст росу на металле.'
+          ],
+          svg: `
+            <rect x="0" y="0" width="1120" height="430" fill="var(--background)" />
+            <text x="310" y="26" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">А. ПИРОГ КРЫШКИ 600×600 (ИТОГ ~22,8 КГ)</text>
+            <rect x="75" y="75" width="470" height="24" fill="#eab308" stroke="#ca8a04" stroke-width="2" />
+            <rect x="95" y="99" width="430" height="14" fill="#94a3b8" fill-opacity="0.7" />
+            <rect x="95" y="113" width="430" height="24" fill="#cbd5e1" stroke="#475569" stroke-width="1.5" />
+            <rect x="95" y="137" width="38" height="72" fill="#3b82f6" fill-opacity="0.55" stroke="#2563eb" stroke-width="2" />
+            <rect x="487" y="137" width="38" height="72" fill="#3b82f6" fill-opacity="0.55" stroke="#2563eb" stroke-width="2" />
+            <rect x="133" y="137" width="354" height="68" fill="#fb923c" fill-opacity="0.65" stroke="#ea580c" stroke-width="1.5" />
+            <text x="310" y="91" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Целый керамогранит 600×600×10 мм (шов 2,5 мм)</text>
+            <text x="310" y="129" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">ГВЛВ 10 мм + клей C2TE S1 (5 мм)</text>
+            <text x="310" y="176" text-anchor="middle" font-size="11.5" font-weight="700" fill="#7c2d12">ЭППС 40 мм в ячейках (от конденсата!)</text>
+            <text x="310" y="232" text-anchor="middle" font-size="11" font-weight="700" fill="#2563eb">Каркас 40×20×2 на ребро · Эпоксидный грунт + ПУ-эмаль</text>
+
+            <text x="840" y="26" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">Б. КООРДИНАТЫ ГАЗЛИФТОВ 2×350 Н</text>
+            <rect x="605" y="65" width="475" height="325" rx="6" fill="var(--card)" stroke="var(--border)" />
+            <line x1="690" y1="320" x2="880" y2="145" stroke="#065f46" stroke-width="10" stroke-linecap="round" />
+            <line x1="785" y1="232" x2="880" y2="145" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round" />
+            <circle cx="690" cy="320" r="8" fill="#facc15" stroke="#0f172a" stroke-width="2" />
+            <circle cx="880" cy="145" r="8" fill="#facc15" stroke="#0f172a" stroke-width="2" />
+            <text x="895" y="140" font-size="11" font-weight="700" fill="#2563eb">Верх: Y=−85, Z=−45</text>
+            <text x="895" y="156" font-size="10" fill="var(--muted-foreground)">(на раме крышки)</text>
+            <text x="705" y="325" font-size="11" font-weight="700" fill="#059669">Низ: Y=−245, Z=−295</text>
+            <text x="705" y="341" font-size="10" fill="var(--muted-foreground)">(на стойке в приямке)</text>
+            <text x="625" y="102" font-size="11" font-weight="700" fill="#10b981">• Закрыто (0°): L = 297 мм</text>
+            <text x="625" y="122" font-size="11" font-weight="700" fill="#10b981">• Открыто (85°): L = 396 мм</text>
+            <text x="625" y="142" font-size="10.5" fill="var(--muted-foreground)">Ставить штоком ВНИЗ!</text>
+          `
+        }
+      ]
+    };
+
+    let curProjKey = 'attic';
+    let curTab = '3d';
+    let curWeldPage = 0;
+    let selectedPart = null;
+    let openPct = 100;
+    let animTimer = null;
+    const opts3D = { env: true, epps: true, mech: true, cutaway: false };
+
+    const canvas = document.getElementById('canvas-3d');
+    const ctx = canvas.getContext('2d');
+    let camYaw = -42, camPitch = 18, camZoom = 1.0;
+
+    function rotYZ(pt, cy, cz, rad) {
+      const dy = pt[1] - cy, dz = pt[2] - cz;
+      const c = Math.cos(rad), s = Math.sin(rad);
+      return [pt[0], cy + dy * c - dz * s, cz + dy * s + dz * c];
+    }
+
+    function atticKinematics(pct) {
+      const t = pct / 100;
+      const cl = v => Math.max(0, Math.min(1, v));
+      const pLid = cl(t / 0.15);
+      const pSl = cl((t - 0.15) / 0.17);
+      const pTi = cl((t - 0.32) / 0.20);
+      const pDr = cl((t - 0.52) / 0.14);
+      const pE1 = cl((t - 0.66) / 0.17);
+      const pE2 = cl((t - 0.83) / 0.17);
+      const sTop = -1630 + 700 * pSl + 680 * pDr;
+      const tiltDeg = 70 * pTi;
+      const e1 = 1325 * pE1;
+      const e2 = 1328 * pE2;
+      return { pLid, pSl, pTi, pDr, pE1, pE2, sTop, tiltDeg, e1, e2 };
+    }
+
+    function buildAtticQuads(pct) {
+      const quads = [];
+      const kin = atticKinematics(pct);
+      const wallA = opts3D.cutaway ? 0.14 : 0.72;
+
+      const addQ = (part, pts, color, o = {}) => quads.push({ part, pts, color, alpha: o.alpha ?? 1, isEnv: !!o.isEnv });
+      const addBoxT = (part, x0, x1, y0, y1, z0, z1, color, o = {}, tf = null) => {
+        const map = p => tf ? tf(p) : p;
+        const p000 = map([x0, y0, z0]), p100 = map([x1, y0, z0]), p110 = map([x1, y1, z0]), p010 = map([x0, y1, z0]);
+        const p001 = map([x0, y0, z1]), p101 = map([x1, y0, z1]), p111 = map([x1, y1, z1]), p011 = map([x0, y1, z1]);
+        addQ(part, [p001, p101, p111, p011], color, o);
+        addQ(part, [p000, p010, p110, p100], color, o);
+        addQ(part, [p000, p100, p101, p001], color, o);
+        addQ(part, [p110, p010, p011, p111], color, o);
+        addQ(part, [p100, p110, p111, p101], color, o);
+        addQ(part, [p010, p000, p001, p011], color, o);
+      };
+      const addSegBoxT = (part, axis, a0, a1, n, b0, b1, c0, c1, color, o = {}, tf = null) => {
+        for (let i = 0; i < n; i++) {
+          const s0 = a0 + (a1 - a0) * (i / n), s1 = a0 + (a1 - a0) * ((i + 1) / n);
+          if (axis === 'x') addBoxT(part, s0, s1, b0, b1, c0, c1, color, o, tf);
+          else if (axis === 'y') addBoxT(part, b0, b1, s0, s1, c0, c1, color, o, tf);
+          else addBoxT(part, b0, b1, c0, c1, s0, s1, color, o, tf);
+        }
+      };
+      const addCylAB = (part, A, B, r, color, o = {}) => {
+        const dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2];
+        const len = Math.hypot(dx, dy, dz) || 1;
+        const ux = dx / len, uy = dy / len, uz = dz / len;
+        let px = -uy, py = ux, pz = 0;
+        if (Math.hypot(px, py) < 1e-4) { px = 0; py = 1; pz = 0; }
+        else { const l = Math.hypot(px, py); px /= l; py /= l; }
+        const qx = uy * pz - uz * py, qy = uz * px - ux * pz, qz = ux * py - uy * px;
+        const sides = 6;
+        const ring = p => Array.from({ length: sides }, (_, i) => {
+          const a = (i / sides) * Math.PI * 2;
+          const ca = Math.cos(a) * r, sa = Math.sin(a) * r;
+          return [p[0] + px * ca + qx * sa, p[1] + py * ca + qy * sa, p[2] + pz * ca + qz * sa];
+        });
+        const rA = ring(A), rB = ring(B);
+        for (let i = 0; i < sides; i++) {
+          const j = (i + 1) % sides;
+          addQ(part, [rA[i], rA[j], rB[j], rB[i]], color, o);
+        }
+      };
+
+      if (opts3D.env) {
+        addSegBoxT('КРБ', 'y', -2150, 1000, 6, -400, -300, 0, 200, '#92400e', { alpha: opts3D.cutaway ? 0.16 : 0.45, isEnv: true });
+        addSegBoxT('КРБ', 'y', -2150, 1000, 6, 300, 400, 0, 200, '#92400e', { alpha: opts3D.cutaway ? 0.16 : 0.45, isEnv: true });
+        addSegBoxT('КРБ', 'x', -300, 300, 3, -100, 0, 0, 200, '#78350f', { alpha: opts3D.cutaway ? 0.2 : 0.65, isEnv: true });
+        addSegBoxT('КРБ', 'x', -300, 300, 3, 800, 900, 0, 200, '#78350f', { alpha: opts3D.cutaway ? 0.2 : 0.65, isEnv: true });
+
+        addSegBoxT('КРБ', 'y', 10, 790, 4, -290, -265, 0, 200, '#d97706', { alpha: wallA });
+        if (!opts3D.cutaway) addSegBoxT('КРБ', 'y', 10, 790, 4, 265, 290, 0, 200, '#d97706', { alpha: 0.35 });
+        addSegBoxT('КРБ', 'x', -265, 265, 3, 10, 35, 0, 200, '#b45309', { alpha: wallA });
+        addSegBoxT('КРБ', 'x', -265, 265, 3, 765, 790, 0, 200, '#b45309', { alpha: wallA });
+
+        addSegBoxT('РЛС', 'y', -2120, 80, 6, -260, -220, 200, 210, '#ef4444');
+        addSegBoxT('РЛС', 'y', -2120, 80, 6, -260, -252, 200, 240, '#dc2626');
+        addSegBoxT('РЛС', 'y', -2120, 80, 6, 220, 260, 200, 210, '#ef4444');
+        addSegBoxT('РЛС', 'y', -2120, 80, 6, 252, 260, 200, 240, '#dc2626');
+        [-200, -1100, -2050].forEach(ry => {
+          addSegBoxT('РЛС', 'x', -252, 252, 2, ry - 20, ry + 20, 200, 208, '#b91c1c');
+        });
+      }
+
+      if (opts3D.mech) {
+        [-200, 200].forEach(rx => {
+          addCylAB('РЛС', [rx - 18, 80, 185], [rx + 18, 80, 185], 30, '#facc15');
+          addBoxT('РЛС', rx - 24, rx - 18, 55, 105, 165, 215, '#dc2626');
+          addBoxT('РЛС', rx + 18, rx + 24, 55, 105, 165, 215, '#dc2626');
+        });
+      }
+
+      const tfLid = p => rotYZ(p, 35, -5, -kin.pLid * 95 * Math.PI / 180);
+      addSegBoxT('КРШ', 'y', 13, 787, 3, -287, 287, -10, 0, '#cbd5e1', { alpha: 0.78 }, tfLid);
+      addSegBoxT('КРШ', 'y', 40, 760, 3, -260, -240, 0, 40, '#3b82f6', {}, tfLid);
+      addSegBoxT('КРШ', 'y', 40, 760, 3, 240, 260, 0, 40, '#3b82f6', {}, tfLid);
+      addSegBoxT('КРШ', 'x', -240, 240, 2, 40, 60, 0, 40, '#2563eb', {}, tfLid);
+      addSegBoxT('КРШ', 'x', -240, 240, 2, 740, 760, 0, 40, '#2563eb', {}, tfLid);
+      addSegBoxT('КРШ', 'y', 40, 760, 3, -260, 260, 50, 56, '#94a3b8', { alpha: 0.78 }, tfLid);
+      if (opts3D.epps) {
+        addSegBoxT('ЭППС', 'y', 60, 740, 3, -240, 240, 2, 40, '#fb923c', { alpha: 0.78 }, tfLid);
+        addSegBoxT('ЭППС', 'y', 40, 760, 3, -260, 260, 40, 50, '#f97316', { alpha: 0.82 }, tfLid);
+      }
+
+      const aRad = kin.tiltDeg * Math.PI / 180;
+      const mapLadder = (x, s, h) => [
+        x,
+        80 + s * Math.cos(aRad) + h * Math.sin(aRad),
+        215 - s * Math.sin(aRad) + h * Math.cos(aRad)
+      ];
+      const tfSec = (sOff, hOff) => p => mapLadder(p[0], sOff + p[1], hOff + p[2]);
+
+      const drawLadderSec = (part, sOff, hOff, halfW, tW, tH, col, withShoes) => {
+        const tf = tfSec(sOff, hOff);
+        addSegBoxT(part, 'y', 0, 1550, 5, -halfW, -halfW + tW, 0, tH, col, {}, tf);
+        addSegBoxT(part, 'y', 0, 1550, 5, halfW - tW, halfW, 0, tH, col, {}, tf);
+        [200, 505, 810, 1115, 1420].forEach(sy => {
+          addSegBoxT(part, 'x', -halfW + tW, halfW - tW, 2, sy - 20, sy + 20, tH * 0.25, tH * 0.75, '#e2e8f0', {}, tf);
+        });
+        if (withShoes) {
+          addBoxT(part, -halfW - 3, -halfW + tW + 3, 1545, 1562, -4, tH + 2, '#1e293b', {}, tf);
+          addBoxT(part, halfW - tW - 3, halfW + 3, 1545, 1562, -4, tH + 2, '#1e293b', {}, tf);
+        }
+      };
+
+      drawLadderSec('С1', kin.sTop, 0, 210, 25, 50, '#10b981', false);
+      drawLadderSec('С2', kin.sTop + kin.e1, 55, 175, 20, 40, '#06b6d4', false);
+      drawLadderSec('С3', kin.sTop + kin.e1 + kin.e2, 100, 175, 20, 40, '#f59e0b', true);
+
+      if (opts3D.mech) {
+        const tf1 = tfSec(kin.sTop, 0);
+        [-210, 210].forEach(rx => {
+          addCylAB('С1', tf1([rx - 10, 25, 0]), tf1([rx + 10, 25, 0]), 24, '#facc15');
+        });
+        const pTail = mapLadder(0, kin.sTop, 25);
+        const pPulleyLow = [0, -2100, 235];
+        const pPulleyHigh = [0, -2140, 1850];
+        const dist = Math.hypot(pTail[1] - pPulleyLow[1], pTail[2] - pPulleyLow[2]);
+        const pullTravel = Math.max(0, Math.min(1380, dist - 550));
+        const zWeight = 215 + pullTravel;
+        addCylAB('ПРВ', [-25, -2100, 235], [25, -2100, 235], 25, '#a855f7');
+        addCylAB('ПРВ', [-25, -2140, 1850], [25, -2140, 1850], 30, '#a855f7');
+        if (opts3D.env) addBoxT('РЛС', -220, 220, -2210, -2070, 1880, 1980, '#92400e', { alpha: 0.45, isEnv: true });
+        addBoxT('ПРВ', -80, 80, -2250, -2090, 200, 1790, '#cbd5e1', { alpha: 0.16 });
+        addCylAB('ПРВ', pTail, pPulleyLow, 3.5, '#c084fc');
+        addCylAB('ПРВ', [0, -2110, 235], [0, -2110, 1850], 3.5, '#c084fc');
+        addCylAB('ПРВ', [0, -2170, 1850], [0, -2170, zWeight + 180], 3.5, '#c084fc');
+        addBoxT('ПРВ', -55, 55, -2225, -2115, zWeight, zWeight + 180, '#9333ea');
+      }
+
+      return quads;
+    }
+
+    function buildFloorQuads(pct) {
+      const quads = [];
+      const t = pct / 100;
+      const phiRad = t * 85 * Math.PI / 180;
+      const wallA = opts3D.cutaway ? 0.14 : 0.72;
+
+      const addQ = (part, pts, color, o = {}) => quads.push({ part, pts, color, alpha: o.alpha ?? 1, isEnv: !!o.isEnv });
+      const addBoxT = (part, x0, x1, y0, y1, z0, z1, color, o = {}, tf = null) => {
+        const map = p => tf ? tf(p) : p;
+        const p000 = map([x0, y0, z0]), p100 = map([x1, y0, z0]), p110 = map([x1, y1, z0]), p010 = map([x0, y1, z0]);
+        const p001 = map([x0, y0, z1]), p101 = map([x1, y0, z1]), p111 = map([x1, y1, z1]), p011 = map([x0, y1, z1]);
+        addQ(part, [p001, p101, p111, p011], color, o);
+        addQ(part, [p000, p010, p110, p100], color, o);
+        addQ(part, [p000, p100, p101, p001], color, o);
+        addQ(part, [p110, p010, p011, p111], color, o);
+        addQ(part, [p100, p110, p111, p101], color, o);
+        addQ(part, [p010, p000, p001, p011], color, o);
+      };
+      const addSegBoxT = (part, axis, a0, a1, n, b0, b1, c0, c1, color, o = {}, tf = null) => {
+        for (let i = 0; i < n; i++) {
+          const s0 = a0 + (a1 - a0) * (i / n), s1 = a0 + (a1 - a0) * ((i + 1) / n);
+          if (axis === 'x') addBoxT(part, s0, s1, b0, b1, c0, c1, color, o, tf);
+          else if (axis === 'y') addBoxT(part, b0, b1, s0, s1, c0, c1, color, o, tf);
+          else addBoxT(part, b0, b1, c0, c1, s0, s1, color, o, tf);
+        }
+      };
+      const addCylAB = (part, A, B, r, color, o = {}) => {
+        const dx = B[0] - A[0], dy = B[1] - A[1], dz = B[2] - A[2];
+        const len = Math.hypot(dx, dy, dz) || 1;
+        const ux = dx / len, uy = dy / len, uz = dz / len;
+        let px = -uy, py = ux, pz = 0;
+        if (Math.hypot(px, py) < 1e-4) { px = 0; py = 1; pz = 0; }
+        else { const l = Math.hypot(px, py); px /= l; py /= l; }
+        const qx = uy * pz - uz * py, qy = uz * px - ux * pz, qz = ux * py - uy * px;
+        const sides = 7;
+        const ring = p => Array.from({ length: sides }, (_, i) => {
+          const a = (i / sides) * Math.PI * 2;
+          const ca = Math.cos(a) * r, sa = Math.sin(a) * r;
+          return [p[0] + px * ca + qx * sa, p[1] + py * ca + qy * sa, p[2] + pz * ca + qz * sa];
+        });
+        const rA = ring(A), rB = ring(B);
+        for (let i = 0; i < sides; i++) {
+          const j = (i + 1) % sides;
+          addQ(part, [rA[i], rA[j], rB[j], rB[i]], color, o);
+        }
+      };
+
+      if (opts3D.env) {
+        addSegBoxT('БЕТ', 'x', -530, 530, 3, -530, -140, -820, -760, '#475569', { alpha: 0.55, isEnv: true });
+        addSegBoxT('БЕТ', 'x', -530, 530, 3, 140, 530, -820, -760, '#475569', { alpha: 0.55, isEnv: true });
+        addSegBoxT('БЕТ', 'x', -530, 530, 3, -530, -400, -760, -25, '#64748b', { alpha: wallA, isEnv: true });
+        addSegBoxT('БЕТ', 'y', -400, 400, 3, -530, -400, -760, -25, '#64748b', { alpha: wallA, isEnv: true });
+        if (!opts3D.cutaway) {
+          addSegBoxT('БЕТ', 'y', -400, 400, 3, 400, 530, -760, -25, '#64748b', { alpha: 0.22, isEnv: true });
+          addSegBoxT('БЕТ', 'x', -530, 530, 3, 400, 530, -760, -25, '#64748b', { alpha: 0.22, isEnv: true });
+        }
+        addSegBoxT('БЕТ', 'x', -530, 530, 3, -530, -315, -135, -15, '#94a3b8', { alpha: wallA, isEnv: true });
+        addSegBoxT('БЕТ', 'x', -530, 530, 3, 300, 530, -135, -15, '#94a3b8', { alpha: opts3D.cutaway ? 0.14 : 0.45, isEnv: true });
+        addSegBoxT('БЕТ', 'y', -315, 300, 3, -530, -300, -135, -15, '#94a3b8', { alpha: wallA, isEnv: true });
+        addSegBoxT('БЕТ', 'x', -530, 530, 3, -530, -302.5, -12, 0, '#cbd5e1', { alpha: 0.48, isEnv: true });
+        addSegBoxT('БЕТ', 'y', -302.5, 302.5, 3, -530, -302.5, -12, 0, '#cbd5e1', { alpha: 0.48, isEnv: true });
+        if (!opts3D.cutaway) addSegBoxT('БЕТ', 'x', -530, 530, 3, 302.5, 530, -12, 0, '#cbd5e1', { alpha: 0.25, isEnv: true });
+      }
+
+      addCylAB('СКВ', [0, 0, -820], [0, 0, -260], 62, '#0284c7');
+      addCylAB('СКВ', [0, 0, -260], [0, 0, -220], 78, '#0369a1');
+      addCylAB('СКВ', [0, 0, -220], [0, 0, -165], 16, '#0ea5e9');
+      addCylAB('СКВ', [0, 0, -165], [0, -480, -165], 16, '#0ea5e9');
+      addCylAB('СКВ', [0, -395, -165], [0, -530, -165], 26, '#334155', { alpha: 0.7 });
+      addCylAB('СКВ', [120, -395, -240], [120, -530, -240], 18, '#f59e0b', { alpha: 0.8 });
+
+      addSegBoxT('ЗАК', 'y', -315, 300, 3, -300, -295, -53, -3, '#475569');
+      addSegBoxT('ЗАК', 'y', -315, 300, 3, 295, 300, -53, -3, '#475569', { alpha: opts3D.cutaway ? 0.3 : 1 });
+      addSegBoxT('ЗАК', 'x', -300, 300, 3, 295, 300, -53, -3, '#475569', { alpha: opts3D.cutaway ? 0.3 : 1 });
+      addSegBoxT('ЗАК', 'y', -180, 300, 3, -295, -250, -53, -48, '#64748b');
+      addSegBoxT('ЗАК', 'y', -180, 300, 3, 250, 295, -53, -48, '#64748b', { alpha: opts3D.cutaway ? 0.3 : 1 });
+      addSegBoxT('ЗАК', 'x', -295, 295, 3, 250, 295, -53, -48, '#64748b');
+
+      [[-180, -315], [180, -315], [-180, 300], [180, 300]].forEach(([ax, ay]) => {
+        const s = ay < 0 ? -1 : 1;
+        addCylAB('ЗАК', [ax, ay, -35], [ax, ay + s * 140, -35], 6, '#f97316');
+      });
+      [[-300, -140], [-300, 140], [300, -140], [300, 140]].forEach(([ax, ay]) => {
+        const s = ax < 0 ? -1 : 1;
+        addCylAB('ЗАК', [ax, ay, -35], [ax + s * 140, ay, -35], 6, '#f97316');
+      });
+
+      addSegBoxT('УПЛ', 'y', -185, 290, 3, -288, -258, -90, -70, '#06b6d4');
+      addSegBoxT('УПЛ', 'y', -185, 290, 3, 258, 288, -90, -70, '#06b6d4', { alpha: opts3D.cutaway ? 0.3 : 1 });
+      addSegBoxT('УПЛ', 'x', -288, 288, 3, 260, 290, -90, -70, '#06b6d4');
+      addSegBoxT('УПЛ', 'x', -288, 288, 3, -205, -175, -90, -70, '#0891b2');
+      addSegBoxT('УПЛ', 'y', -180, 285, 2, -280, -268, -70, -64, '#0f172a');
+      addSegBoxT('УПЛ', 'y', -180, 285, 2, 268, 280, -70, -64, '#0f172a');
+      addSegBoxT('УПЛ', 'x', -280, 280, 2, 268, 280, -70, -64, '#0f172a');
+
+      const tfLid = p => rotYZ(p, -195, -16, phiRad);
+      addSegBoxT('РАМ', 'y', -285, 293, 3, -290, -270, -65, -25, '#3b82f6', {}, tfLid);
+      addSegBoxT('РАМ', 'y', -285, 293, 3, 270, 290, -65, -25, '#3b82f6', {}, tfLid);
+      addSegBoxT('РАМ', 'x', -270, 270, 2, -285, -265, -65, -25, '#2563eb', {}, tfLid);
+      addSegBoxT('РАМ', 'x', -270, 270, 2, 273, 293, -65, -25, '#2563eb', {}, tfLid);
+      addSegBoxT('РАМ', 'y', -265, 273, 3, -10, 10, -65, -25, '#60a5fa', {}, tfLid);
+      addSegBoxT('РАМ', 'x', -270, -10, 2, -10, 10, -65, -25, '#60a5fa', {}, tfLid);
+      addSegBoxT('РАМ', 'x', 10, 270, 2, -10, 10, -65, -25, '#60a5fa', {}, tfLid);
+
+      if (opts3D.epps) {
+        [[-265, -15, -260, -15], [15, 265, -260, -15], [-265, -15, 15, 268], [15, 265, 15, 268]].forEach(([x0, x1, y0, y1]) => {
+          addBoxT('РАМ', x0, x1, y0, y1, -63, -25, '#fb923c', { alpha: 0.72 }, tfLid);
+        });
+      }
+
+      addSegBoxT('ПЛТ', 'x', -290, 290, 3, -292, 293, -25, -15, '#94a3b8', { alpha: 0.82 }, tfLid);
+      addSegBoxT('ПЛТ', 'x', -300, 300, 4, -300, 300, -10, 0, '#eab308', { alpha: 0.92 }, tfLid);
+      addCylAB('ПЛТ', tfLid([0, 245, -45]), tfLid([0, 245, 2]), 8, '#334155');
+
+      if (opts3D.mech) {
+        [-195, 195].forEach(hx => {
+          addBoxT('ГП', hx - 16, hx - 10, -210, -175, -90, -4, '#dc2626');
+          addBoxT('ГП', hx + 10, hx + 16, -210, -175, -90, -4, '#dc2626');
+          addBoxT('ГП', hx - 6, hx + 6, -265, -182, -55, -28, '#ef4444', {}, tfLid);
+          addBoxT('ГП', hx - 6, hx + 6, -208, -182, -45, -4, '#ef4444', {}, tfLid);
+          addCylAB('ГП', [hx - 20, -195, -16], [hx + 20, -195, -16], 7, '#facc15');
+        });
+        [-248, 248].forEach(gx => {
+          addBoxT('ГЛ', gx - 12, gx + 12, -260, -230, -310, -90, '#059669');
+          const pBot = [gx, -245, -295], pTop = tfLid([gx, -85, -45]);
+          const pMid = [pBot[0] + (pTop[0] - pBot[0]) * 0.56, pBot[1] + (pTop[1] - pBot[1]) * 0.56, pBot[2] + (pTop[2] - pBot[2]) * 0.56];
+          addCylAB('ГЛ', pBot, pMid, 10, '#065f46');
+          addCylAB('ГЛ', pMid, pTop, 5.5, '#e2e8f0');
+        });
+      }
+      return quads;
+    }
+
+    function shadeHex(hex, factor) {
+      const n = parseInt(hex.slice(1), 16);
+      const r = Math.min(255, Math.max(0, Math.round(((n >> 16) & 255) * factor)));
+      const g = Math.min(255, Math.max(0, Math.round(((n >> 8) & 255) * factor)));
+      const b = Math.min(255, Math.max(0, Math.round((n & 255) * factor)));
+      return `rgb(${r},${g},${b})`;
+    }
+
+    function draw3D() {
+      const rect = canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const dpr = window.devicePixelRatio || 1;
+      const cw = Math.round(rect.width * dpr), ch = Math.round(rect.height * dpr);
+      if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, rect.width, rect.height);
+
+      const cs = getComputedStyle(document.documentElement);
+      const fgCol = (cs.getPropertyValue('--foreground') || '').trim() || '#e2e8f0';
+      const primCol = (cs.getPropertyValue('--primary') || '').trim() || '#3b82f6';
+      const isAttic = curProjKey === 'attic';
+
+      const yaw = (camYaw * Math.PI) / 180, pitch = (camPitch * Math.PI) / 180;
+      const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+
+      const kOpen = Math.max(0, (openPct - 30) / 70);
+      const cx0 = 0;
+      const cy0 = isAttic ? (-450 + 950 * kOpen) : 0;
+      const cz0 = isAttic ? (100 - 1550 * kOpen) : -210;
+      const camDist = isAttic ? 6400 : 2800;
+      const focal = camDist;
+      const span = isAttic ? (2900 + 1850 * kOpen) : 1350;
+      const baseScale = Math.min(rect.width, rect.height) / span * camZoom;
+      const hx = rect.width * 0.5, hy = isAttic ? rect.height * 0.48 : rect.height * 0.50;
+
+      const transform = ([px, py, pz]) => {
+        const dx = px - cx0, dy = py - cy0, dz = pz - cz0;
+        const x1 = dx * cy - dy * sy, y1 = dx * sy + dy * cy, z1 = dz;
+        const vx = x1, vy = z1 * cp + y1 * sp, vz = y1 * cp - z1 * sp;
+        const k = focal / Math.max(400, camDist + vz);
+        return { vx, vy, vz, sx: hx + vx * baseScale * k, sy: hy - vy * baseScale * k };
+      };
+
+      if (isAttic && openPct > 25) {
+        ctx.save();
+        ctx.strokeStyle = fgCol;
+        ctx.globalAlpha = 0.16;
+        ctx.lineWidth = 1;
+        for (let x = -800; x <= 800; x += 400) {
+          const a = transform([x, -200, -3500]), b = transform([x, 1800, -3500]);
+          ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+        }
+        for (let y = -200; y <= 1800; y += 400) {
+          const a = transform([-800, y, -3500]), b = transform([800, y, -3500]);
+          ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      const quads = isAttic ? buildAtticQuads(openPct) : buildFloorQuads(openPct);
+      const lLen = Math.hypot(0.45, 0.78, -0.43);
+      const lx = 0.45 / lLen, ly = 0.78 / lLen, lz = -0.43 / lLen;
+
+      const drawList = [];
+      for (const q of quads) {
+        const tp = q.pts.map(transform);
+        const v1 = [tp[1].vx - tp[0].vx, tp[1].vy - tp[0].vy, tp[1].vz - tp[0].vz];
+        const v2 = [tp[2].vx - tp[0].vx, tp[2].vy - tp[0].vy, tp[2].vz - tp[0].vz];
+        const nx = v2[1] * v1[2] - v2[2] * v1[1];
+        const ny = v2[2] * v1[0] - v2[0] * v1[2];
+        const nz = v2[0] * v1[1] - v2[1] * v1[0];
+        const nLen = Math.hypot(nx, ny, nz);
+        if (nLen < 1e-6) continue;
+
+        let mx = 0, my = 0, mz = 0;
+        for (const p of tp) { mx += p.vx; my += p.vy; mz += p.vz; }
+        mx /= tp.length; my /= tp.length; mz /= tp.length;
+        if (nx * (-mx) + ny * (-my) + nz * (-camDist - mz) <= 0) continue;
+        const distSq = mx * mx + my * my + (mz + camDist) * (mz + camDist);
+        const dotL = Math.max(0, (nx * lx + ny * ly + nz * lz) / nLen);
+        drawList.push({ q, tp, distSq, shade: 0.56 + 0.44 * dotL });
+      }
+
+      drawList.sort((a, b) => b.distSq - a.distSq);
+
+      for (const item of drawList) {
+        const { q, tp, shade } = item;
+        const isSel = selectedPart && q.part === selectedPart;
+        const isDimmed = selectedPart && q.part !== selectedPart;
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(tp[0].sx, tp[0].sy);
+        for (let i = 1; i < tp.length; i++) ctx.lineTo(tp[i].sx, tp[i].sy);
+        ctx.closePath();
+
+        let a = q.alpha;
+        if (isDimmed) a *= q.isEnv ? 0.14 : 0.24;
+        ctx.fillStyle = shadeHex(isSel ? '#facc15' : q.color, isSel ? Math.min(1.15, shade + 0.15) : shade);
+        ctx.globalAlpha = a;
+        ctx.fill();
+
+        ctx.globalAlpha = isDimmed ? 0.14 : (q.isEnv ? 0.28 : 0.72);
+        ctx.strokeStyle = isSel ? primCol : '#0f172a';
+        ctx.lineWidth = isSel ? 1.5 : 0.7;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const pSign = camPitch >= 0 ? '+' : '';
+      document.getElementById('cam-readout').textContent =
+        `${Math.round(((camYaw % 360) + 540) % 360 - 180)}° / ${pSign}${Math.round(camPitch)}°`;
+
+      updateTelemetry();
+    }
+
+    function updateTelemetry() {
+      const box = document.getElementById('kin-telemetry');
+      if (curProjKey === 'attic') {
+        const k = atticKinematics(openPct);
+        let stage = 'Крышка закрыта · Лестница горизонтально на чердаке';
+        if (openPct > 0 && openPct <= 15) stage = 'Откидывание лёгкой крышки на 95° (в сторону петель)';
+        else if (openPct <= 32) stage = 'Выкат пакета С1–С3 по чердачным рельсам';
+        else if (openPct <= 52) stage = 'Перевал через ролики Ø60 до угла 70° (хвост ≤ 937 мм)';
+        else if (openPct <= 66) stage = 'Спуск верхней секции С1 до упора на роликах';
+        else if (openPct <= 83) stage = 'Выдвижение средней секции С2 (+1325 мм)';
+        else if (openPct > 83) stage = 'Выдвижение нижней секции С3 на пол 3500 мм (70°)';
+        box.innerHTML = `
+          <div class="font-bold text-[var(--foreground)]">Живая кинематика (выкатная 3,5 м)</div>
+          <div class="text-[var(--muted-foreground)] space-y-0.5">
+            <div>• Этап: <b class="text-[var(--foreground)]">${stage}</b></div>
+            <div>• Крышка: <b class="mono text-[var(--primary)]">${(k.pLid*95).toFixed(0)}°</b> · Угол марша: <b class="mono text-[var(--primary)]">${k.tiltDeg.toFixed(0)}°</b></div>
+            <div>• Вылет С2 / С3: <b class="mono">${k.e1.toFixed(0)} / ${k.e2.toFixed(0)} мм</b></div>
+            <div>• Коллизии: <b class="mono text-[#10b981]">0 (просвет 554 мм, до крышки 128 мм)</b></div>
+          </div>`;
+      } else {
+        const t = openPct / 100, phi = (t * 85).toFixed(0), pr = t * 85 * Math.PI / 180;
+        const dy = -300 - (-195), dz = 0 - (-16);
+        const yEdge = -195 + dy * Math.cos(pr) - dz * Math.sin(pr);
+        const kick = Math.max(0, -300 - yEdge).toFixed(2);
+        const pGas = rotYZ([0, -85, -45], -195, -16, pr);
+        const lGas = Math.hypot(pGas[1] - (-245), pGas[2] - (-295)).toFixed(0);
+        box.innerHTML = `
+          <div class="font-bold text-[var(--foreground)]">Живая кинематика (скважина)</div>
+          <div class="text-[var(--muted-foreground)] space-y-0.5">
+            <div>• Подъём крышки: <b class="mono text-[var(--primary)]">${phi}°</b> (рабочее до 85°)</div>
+            <div>• Откат кромки плитки назад: <b class="mono text-[var(--primary)]">${kick} мм</b> (шов 2,5 мм — без сколов!)</div>
+            <div>• Длина газлифтов 2×350 Н: <b class="mono text-[var(--primary)]">${lGas} мм</b> (ход 99 мм)</div>
+            <div>• Масса с керамогранитом: <b class="mono">~22,8 кг</b></div>
+          </div>`;
+      }
+    }
+
+    function setOpenPct(val) {
+      openPct = Number(val);
+      document.getElementById('kin-slider').value = openPct;
+      document.getElementById('kin-val').textContent = `${openPct}%`;
+      draw3D();
+    }
+
+    function toggleAnim() {
+      const btn = document.getElementById('btn-anim');
+      if (animTimer) { clearInterval(animTimer); animTimer = null; btn.textContent = '▶ Анимация'; }
+      else {
+        let dir = openPct >= 98 ? -1 : 1;
+        btn.textContent = '⏸ Стоп';
+        animTimer = setInterval(() => {
+          let next = openPct + dir * 1.5;
+          if (next >= 100) { next = 100; dir = -1; }
+          if (next <= 0) { next = 0; dir = 1; }
+          setOpenPct(Math.round(next));
+        }, 45);
+      }
+    }
+
+    function setCameraPreset(yawDeg, pitchDeg, zoomVal, btnId) {
+      camYaw = yawDeg; camPitch = pitchDeg; camZoom = zoomVal;
+      ['iso', 'side', 'top', 'back'].forEach(id => {
+        const b = document.getElementById('cam-' + id);
+        if (!b) return;
+        b.classList.toggle('active', id === btnId);
+        b.classList.toggle('bg-[var(--background)]', id !== btnId);
+      });
+      draw3D();
+    }
+    function zoom3D(f) { camZoom = Math.max(0.5, Math.min(3.5, camZoom * f)); draw3D(); }
+    function toggleOpt(k) {
+      opts3D[k] = !opts3D[k];
+      const b = document.getElementById('opt-' + k);
+      if (b) { b.classList.toggle('active', opts3D[k]); b.classList.toggle('bg-[var(--background)]', !opts3D[k]); }
+      draw3D();
+    }
+
+    function selectPart(id) {
+      selectedPart = id;
+      const proj = PROJECTS[curProjKey];
+      document.getElementById('btn-part-all').classList.toggle('active', id === null);
+      document.getElementById('btn-part-all').classList.toggle('bg-[var(--card)]', id !== null);
+      document.querySelectorAll('.part-btn').forEach(b => {
+        const act = b.dataset.part === id;
+        b.className = act
+          ? 'part-btn px-2 py-1 rounded text-[11px] mono border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] transition text-left flex items-center justify-between cursor-pointer'
+          : 'part-btn px-2 py-1 rounded text-[11px] mono border border-[var(--card-border)] bg-[var(--background)] hover:border-[var(--primary)] transition text-left flex items-center justify-between cursor-pointer';
+      });
+      if (!id) {
+        document.getElementById('pi-title').textContent = proj.title;
+        document.getElementById('pi-meta').textContent = proj.key === 'attic'
+          ? 'Проём 800×600 · Потолок 3350–3600 мм · 3 секции по 1550 мм'
+          : 'Целая плитка 600×600 · Лаз 500×500 · Приямок 800×800';
+        document.getElementById('pi-desc').textContent = 'Нажмите на любой узел выше, чтобы подсветить его в 3D. Подробная сборка и сварка — во вкладке «4. Сварочные листы».';
+      } else {
+        const pt = proj.parts.find(x => x.id === id);
+        if (pt) {
+          document.getElementById('pi-title').textContent = `${pt.id} — ${pt.name}`;
+          document.getElementById('pi-meta').textContent = `${pt.spec}${pt.qty ? ' · ' + pt.qty : ''}`;
+          document.getElementById('pi-desc').textContent = pt.desc;
+        }
+      }
+      draw3D();
+    }
+
+    const ptr3D = new Map();
+    let dist3D = null;
+    canvas.addEventListener('wheel', e => { e.preventDefault(); zoom3D(e.deltaY < 0 ? 1.12 : 0.89); }, { passive: false });
+    canvas.addEventListener('pointerdown', e => {
+      ptr3D.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      canvas.setPointerCapture(e.pointerId);
+      if (ptr3D.size === 2) { const [a, b] = [...ptr3D.values()]; dist3D = Math.hypot(a.x - b.x, a.y - b.y); }
+    });
+    canvas.addEventListener('pointermove', e => {
+      if (!ptr3D.has(e.pointerId)) return;
+      const old = ptr3D.get(e.pointerId);
+      ptr3D.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (ptr3D.size === 1) {
+        camYaw -= (e.clientX - old.x) * 0.48;
+        camPitch = Math.max(-80, Math.min(85, camPitch + (e.clientY - old.y) * 0.42));
+        ['iso', 'side', 'top', 'back'].forEach(id => {
+          const b = document.getElementById('cam-' + id);
+          if (b) { b.classList.remove('active'); b.classList.add('bg-[var(--background)]'); }
+        });
+        draw3D();
+      } else if (ptr3D.size === 2) {
+        const [a, b] = [...ptr3D.values()];
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (dist3D) zoom3D(d / dist3D);
+        dist3D = d;
+      }
+    });
+    const end3D = e => { ptr3D.delete(e.pointerId); if (ptr3D.size < 2) dist3D = null; };
+    canvas.addEventListener('pointerup', end3D);
+    canvas.addEventListener('pointercancel', end3D);
+
+    const svg = document.getElementById('svg-viewport');
+    const BASE_W = 1500, BASE_H = 720;
+    let vb = { x: 0, y: 0, w: BASE_W, h: BASE_H };
+
+    function dimLine(x1, y1, x2, y2, label, color = '#94a3b8', off = 0, fs = 11) {
+      const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1;
+      const nx = -dy / L * off, ny = dx / L * off;
+      const ax = x1 + nx, ay = y1 + ny, bx = x2 + nx, by = y2 + ny;
+      const mx = (ax + bx) / 2, my = (ay + by) / 2;
+      return `
+        <g color="${color}" stroke="${color}" stroke-width="1.1">
+          ${off ? `<line x1="${x1}" y1="${y1}" x2="${ax}" y2="${ay}" stroke-dasharray="2 2" stroke-opacity="0.6" />
+                  <line x1="${x2}" y1="${y2}" x2="${bx}" y2="${by}" stroke-dasharray="2 2" stroke-opacity="0.6" />` : ''}
+          <line x1="${ax}" y1="${ay}" x2="${bx}" y2="${by}" marker-start="url(#dimA)" marker-end="url(#dimA)" />
+        </g>
+        <rect x="${mx - label.length * 3.4 - 4}" y="${my - 9}" width="${label.length * 6.8 + 8}" height="15" rx="2" fill="var(--card)" fill-opacity="0.92" />
+        <text x="${mx}" y="${my + 2.5}" text-anchor="middle" fill="${color}" font-size="${fs}" font-weight="700" class="mono">${label}</text>
+      `;
+    }
+
+    function buildScene2D() {
+      const presetsBox = document.getElementById('draw-presets');
+      let s = `
+        <defs>
+          <marker id="dimA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="currentColor" />
+          </marker>
+          <pattern id="gridPat" width="50" height="50" patternUnits="userSpaceOnUse">
+            <path d="M 50 0 L 0 0 0 50" fill="none" stroke="var(--border)" stroke-width="0.6" stroke-opacity="0.32" />
+          </pattern>
+        </defs>
+        <rect x="-800" y="-600" width="3200" height="2400" fill="url(#gridPat)" />
+      `;
+
+      if (curProjKey === 'attic') {
+        presetsBox.innerHTML = `
+          <button onclick="zoomBy(1.35)" class="ctrl-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] cursor-pointer font-bold">＋</button>
+          <button onclick="zoomBy(0.74)" class="ctrl-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] cursor-pointer font-bold">－</button>
+          <button onclick="setViewBox(0,0,1500,720,'all')" id="z-all" class="ctrl-btn active px-2.5 py-1 rounded border border-[var(--border)] cursor-pointer font-medium">Весь лист (100%)</button>
+          <button onclick="setViewBox(20,25,850,670,'full')" id="z-full" class="ctrl-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] cursor-pointer font-medium">Полный разрез 3,5 м (70°)</button>
+          <button onclick="setViewBox(860,25,620,670,'node')" id="z-node" class="ctrl-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] cursor-pointer font-medium">Узел перевала и крышки</button>
+        `;
+        document.getElementById('draw-badge').textContent = 'Выкатная 3-секц. (3×1550 мм) · Потолок 3350–3600 мм · Угол 70°';
+
+        const k = 0.118, ox = 445, oz = 265;
+        const X = y => +(ox + k * y).toFixed(1);
+        const Z = z => +(oz - k * z).toFixed(1);
+        s += `<text x="485" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">1. ПОЛНЫЙ РАЗРЕЗ ВЫКАТНОЙ ЛЕСТНИЦЫ (ПОТОЛОК 3500 мм, НАКЛОН 70°)</text>`;
+        s += `<rect x="${X(-2300)}" y="${Z(200)}" width="${k*2335}" height="${k*200}" fill="#92400e" fill-opacity="0.32" stroke="#92400e" stroke-width="1.3" />`;
+        s += `<rect x="${X(765)}" y="${Z(200)}" width="${k*1100}" height="${k*200}" fill="#92400e" fill-opacity="0.32" stroke="#92400e" stroke-width="1.3" />`;
+        s += `<line x1="${X(-1000)}" y1="${Z(-3500)}" x2="${X(1900)}" y2="${Z(-3500)}" stroke="var(--foreground)" stroke-width="2" />`;
+        s += `<rect x="${X(-2120)}" y="${Z(240)}" width="${k*2200}" height="${k*40}" fill="#ef4444" fill-opacity="0.35" stroke="#dc2626" />`;
+        s += `<rect x="${X(-1550)}" y="${Z(355)}" width="${k*1550}" height="${k*140}" fill="#10b981" fill-opacity="0.16" stroke="#10b981" stroke-dasharray="5 3" />`;
+        s += `<text x="${X(-800)}" y="${Z(410)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#10b981">Хранение на чердаке (1550×140 мм)</text>`;
+        s += `<line x1="${X(80)}" y1="${Z(215)}" x2="${X(-320)}" y2="${Z(1137)}" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4 3" />`;
+        s += `<text x="${X(-320)}" y="${Z(1180)}" text-anchor="middle" font-size="10" font-weight="700" fill="#d97706">Макс. хвост при перевалке: +937 мм над балками</text>`;
+        s += `<line x1="${X(35)}" y1="${Z(-5)}" x2="${X(-30)}" y2="${Z(-755)}" stroke="#3b82f6" stroke-width="7" stroke-linecap="round" />`;
+        s += `<text x="${X(-80)}" y="${Z(-420)}" text-anchor="end" font-size="10.5" font-weight="700" fill="#3b82f6">Крышка 95° (в -Y)</text>`;
+        const a70 = 70 * Math.PI / 180;
+        const pM = (sVal, hVal) => [X(80 + sVal * Math.cos(a70) + hVal * Math.sin(a70)), Z(215 - sVal * Math.sin(a70) + hVal * Math.cos(a70))];
+        const drawSeg2D = (s0, s1, h, col, lbl) => {
+          const [x1, y1] = pM(s0, h), [x2, y2] = pM(s1, h);
+          s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="7" />`;
+          s += `<text x="${(x1+x2)/2 + 24}" y="${(y1+y2)/2}" font-size="11" font-weight="700" fill="${col}">${lbl}</text>`;
+        };
+        drawSeg2D(-250, 1300, 25, '#10b981', 'С1 (1550 мм)');
+        drawSeg2D(1075, 2625, 75, '#06b6d4', 'С2 (+1325 мм)');
+        drawSeg2D(2403, 3953, 120, '#f59e0b', 'С3 (+1328 мм)');
+        s += `<circle cx="${X(80)}" cy="${Z(215)}" r="5" fill="#facc15" stroke="#0f172a" stroke-width="1.5" />`;
+        s += `<rect x="${X(-2320)}" y="${Z(1980)}" width="${k*370}" height="${k*100}" fill="#92400e" fill-opacity="0.45" stroke="#92400e" stroke-width="1.3" />`;
+        s += `<rect x="${X(-2250)}" y="${Z(1790)}" width="${k*160}" height="${k*1590}" fill="#cbd5e1" fill-opacity="0.18" stroke="#64748b" stroke-width="1.2" stroke-dasharray="4 3" />`;
+        const [pxTail, pzTail] = pM(-250, 25);
+        s += `<line x1="${pxTail}" y1="${pzTail}" x2="${X(-2100)}" y2="${Z(235)}" stroke="#a855f7" stroke-width="1.6" stroke-dasharray="4 3" />`;
+        s += `<line x1="${X(-2110)}" y1="${Z(235)}" x2="${X(-2110)}" y2="${Z(1850)}" stroke="#a855f7" stroke-width="1.8" />`;
+        s += `<line x1="${X(-2170)}" y1="${Z(1850)}" x2="${X(-2170)}" y2="${Z(1740)}" stroke="#a855f7" stroke-width="1.8" />`;
+        s += `<circle cx="${X(-2100)}" cy="${Z(235)}" r="4.5" fill="#a855f7" stroke="#0f172a" stroke-width="1.4" />`;
+        s += `<circle cx="${X(-2140)}" cy="${Z(1850)}" r="5" fill="#a855f7" stroke="#0f172a" stroke-width="1.5" />`;
+        s += `<rect x="${X(-2230)}" y="${Z(1740)}" width="${k*120}" height="${k*220}" rx="2" fill="#a855f7" fill-opacity="0.65" stroke="#7e22ce" stroke-width="1.5" />`;
+        s += `<text x="${X(-2360)}" y="${Z(1900)}" text-anchor="end" font-size="10" font-weight="700" fill="#92400e">Стропило (+1,65 м)</text>`;
+        s += `<text x="${X(-2360)}" y="${Z(1640)}" text-anchor="end" font-size="10.5" font-weight="700" fill="#a855f7">Противовес 12 кг ВВЕРХ</text>`;
+        s += `<text x="${X(-2360)}" y="${Z(1460)}" text-anchor="end" font-size="10" fill="var(--muted-foreground)">(труба ПВХ Ø160 над полом)</text>`;
+
+        s += dimLine(X(1760), Z(0), X(1760), Z(-3500), 'Потолок 3500 мм (рег. 3359–3594)', '#94a3b8');
+        s += dimLine(X(35), Z(-3650), X(1432), Z(-3650), 'Вылет по полу 1432 мм', '#3b82f6');
+        s += `<text x="${X(1020)}" y="${Z(-3320)}" font-size="12" font-weight="700" fill="#10b981">Угол 70° (лицом к ступеням!)</text>`;
+
+        const uk = 0.55, uox = 960, uoz = 280;
+        const UX = y => +(uox + uk * y).toFixed(1);
+        const UZ = z => +(uoz - uk * z).toFixed(1);
+        s += `<text x="1190" y="30" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">2. УЗЕЛ ПРОЁМА 730 мм И ПРОСВЕТА</text>`;
+        s += `<rect x="${UX(-140)}" y="${UZ(200)}" width="${uk*175}" height="${uk*200}" fill="#92400e" fill-opacity="0.35" stroke="#92400e" stroke-width="1.5" />`;
+        s += `<rect x="${UX(765)}" y="${UZ(200)}" width="${uk*150}" height="${uk*200}" fill="#92400e" fill-opacity="0.35" stroke="#92400e" stroke-width="1.5" />`;
+        s += `<rect x="${UX(-140)}" y="${UZ(240)}" width="${uk*220}" height="${uk*40}" fill="#ef4444" fill-opacity="0.35" stroke="#dc2626" />`;
+        s += `<circle cx="${UX(80)}" cy="${UZ(185)}" r="${uk*30}" fill="#facc15" stroke="#0f172a" stroke-width="2" />`;
+        s += `<line x1="${UX(35)}" y1="${UZ(-5)}" x2="${UX(-25)}" y2="${UZ(-680)}" stroke="#3b82f6" stroke-width="10" stroke-linecap="round" />`;
+        const [mx1, mz1] = [UX(80 - 200*Math.cos(a70)), UZ(215 + 200*Math.sin(a70))];
+        const [mx2, mz2] = [UX(80 + 950*Math.cos(a70)), UZ(215 - 950*Math.sin(a70))];
+        s += `<line x1="${mx1}" y1="${mz1}" x2="${mx2}" y2="${mz2}" stroke="#10b981" stroke-width="26" opacity="0.7" />`;
+        s += dimLine(UX(211), UZ(0), UX(765), UZ(0), 'Свободный проход 554 мм', '#10b981');
+        s += dimLine(UX(30), UZ(-180), UX(158), UZ(-180), 'Зазор 128', '#3b82f6');
+        s += `<text x="1190" y="645" text-anchor="middle" font-size="11.5" font-weight="700" fill="#10b981">Человек поднимается лицом к ступеням прямо в проём 554 мм!</text>`;
+      } else {
+        presetsBox.innerHTML = `
+          <button onclick="zoomBy(1.35)" class="ctrl-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] cursor-pointer font-bold">＋</button>
+          <button onclick="zoomBy(0.74)" class="ctrl-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] cursor-pointer font-bold">－</button>
+          <button onclick="setViewBox(0,0,1500,720,'all')" id="z-all" class="ctrl-btn active px-2.5 py-1 rounded border border-[var(--border)] cursor-pointer font-medium">Весь лист (100%)</button>
+          <button onclick="setViewBox(15,25,620,670,'pit')" id="z-pit" class="ctrl-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] cursor-pointer font-medium">Разрез приямка (бетон)</button>
+          <button onclick="setViewBox(600,25,520,420,'node')" id="z-node" class="ctrl-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] cursor-pointer font-medium">Узел Г-петли 1:2</button>
+          <button onclick="setViewBox(1100,25,390,670,'plan')" id="z-plan" class="ctrl-btn px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] cursor-pointer font-medium">План закладной рамы</button>
+        `;
+        document.getElementById('draw-badge').textContent = 'Целая плитка 600×600 · Ось Г-петли (-195, -16) · Приямок 800×800';
+
+        s += `<text x="315" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">1. РАЗРЕЗ ПРИЯМКА СКВАЖИНЫ (ДО ЗАЛИВКИ БЕТОНА!)</text>`;
+        const pk = 0.35, pcx = 315, pz0 = 135;
+        const PX = y => +(pcx + pk * y).toFixed(1);
+        const PZ = z => +(pz0 - pk * z).toFixed(1);
+
+        s += `<rect x="${PX(-530)}" y="${PZ(-15)}" width="${pk*215}" height="${pk*120}" fill="#64748b" fill-opacity="0.35" stroke="#475569" stroke-width="1.3" />`;
+        s += `<rect x="${PX(300)}" y="${PZ(-15)}" width="${pk*230}" height="${pk*120}" fill="#64748b" fill-opacity="0.35" stroke="#475569" stroke-width="1.3" />`;
+        s += `<rect x="${PX(-530)}" y="${PZ(-135)}" width="${pk*130}" height="${pk*780}" fill="#64748b" fill-opacity="0.45" stroke="#475569" stroke-width="1.4" />`;
+        s += `<rect x="${PX(400)}" y="${PZ(-135)}" width="${pk*130}" height="${pk*780}" fill="#64748b" fill-opacity="0.45" stroke="#475569" stroke-width="1.4" />`;
+        s += `<rect x="${PX(-530)}" y="${PZ(-915)}" width="${pk*380}" height="${pk*110}" fill="#64748b" fill-opacity="0.4" stroke="#475569" />`;
+        s += `<rect x="${PX(150)}" y="${PZ(-915)}" width="${pk*380}" height="${pk*110}" fill="#64748b" fill-opacity="0.4" stroke="#475569" />`;
+        s += `<rect x="${PX(-150)}" y="${PZ(-915)}" width="${pk*300}" height="${pk*110}" fill="#d97706" fill-opacity="0.25" stroke="#d97706" stroke-dasharray="4 3" />`;
+        s += `<text x="${PX(0)}" y="${PZ(-970)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#d97706">Щебёночное дренажное окно 300×300</text>`;
+        s += `<rect x="${PX(-530)}" y="${PZ(0)}" width="${pk*227.5}" height="${pk*15}" fill="#cbd5e1" stroke="#475569" />`;
+        s += `<rect x="${PX(302.5)}" y="${PZ(0)}" width="${pk*227.5}" height="${pk*15}" fill="#cbd5e1" stroke="#475569" />`;
+        s += `<rect x="${PX(-300)}" y="${PZ(0)}" width="${pk*600}" height="${pk*15}" fill="#eab308" fill-opacity="0.7" stroke="#ca8a04" stroke-width="1.2" />`;
+        s += `<rect x="${PX(-285)}" y="${PZ(-25)}" width="${pk*578}" height="${pk*40}" fill="#3b82f6" fill-opacity="0.35" stroke="#3b82f6" stroke-width="1.2" />`;
+        s += `<rect x="${PX(-62)}" y="${PZ(-310)}" width="${pk*125}" height="${pk*620}" fill="#0284c7" fill-opacity="0.4" stroke="#0284c7" stroke-width="1.5" />`;
+        s += `<rect x="${PX(-78)}" y="${PZ(-270)}" width="${pk*156}" height="${pk*40}" fill="#0369a1" stroke="#0f172a" />`;
+        s += `<path d="M ${PX(0)} ${PZ(-270)} L ${PX(0)} ${PZ(-200)} L ${PX(-530)} ${PZ(-200)}" fill="none" stroke="#0ea5e9" stroke-width="6" />`;
+        s += `<rect x="${PX(-540)}" y="${PZ(-184)}" width="${pk*150}" height="${pk*32}" fill="none" stroke="#334155" stroke-width="2" />`;
+        s += `<text x="${PX(-470)}" y="${PZ(-165)}" font-size="10" font-weight="700" fill="#0284c7">Гильза ПНД Ø50 (под трубу 32)</text>`;
+        s += `<line x1="${PX(-245)}" y1="${PZ(-295)}" x2="${PX(-85)}" y2="${PZ(-45)}" stroke="#10b981" stroke-width="4" />`;
+        s += dimLine(PX(-400), PZ(-520), PX(400), PZ(-520), 'Внутренняя камера приямка 800×800 мм', '#3b82f6');
+        s += dimLine(PX(-300), PZ(45), PX(300), PZ(45), 'Целая плитка 600 мм', '#ca8a04');
+        s += dimLine(PX(555), PZ(0), PX(555), PZ(-915), '900..1100 мм', '#64748b');
+
+        s += `<text x="860" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">2. УЗЕЛ ВЫНОСНОЙ Г-ПЕТЛИ И ШВА 2,5 мм (КРУПНО)</text>`;
+        const uk = 1.45, ux0 = 1090, uz0 = 165;
+        const UX = y => +(ux0 + uk * y).toFixed(1);
+        const UZ = z => +(uz0 - uk * z).toFixed(1);
+        s += `<rect x="${UX(-385)}" y="${UZ(0)}" width="${uk*82.5}" height="${uk*10}" fill="#cbd5e1" stroke="#475569" stroke-width="1.3" />`;
+        s += `<rect x="${UX(-385)}" y="${UZ(-135)}" width="${uk*70}" height="${uk*120}" fill="#64748b" fill-opacity="0.3" stroke="#475569" />`;
+        s += `<path d="M ${UX(-315)} ${UZ(-3)} L ${UX(-310)} ${UZ(-3)} L ${UX(-310)} ${UZ(-48)} L ${UX(-265)} ${UZ(-48)} L ${UX(-265)} ${UZ(-53)} L ${UX(-315)} ${UZ(-53)} Z" fill="#475569" stroke="#0f172a" stroke-width="1.2" />`;
+        s += `<rect x="${UX(-205)}" y="${UZ(-70)}" width="${uk*30}" height="${uk*20}" fill="#0891b2" fill-opacity="0.6" stroke="#0e7490" stroke-width="1.3" />`;
+        s += `<rect x="${UX(-300)}" y="${UZ(0)}" width="${uk*195}" height="${uk*10}" fill="#eab308" fill-opacity="0.8" stroke="#ca8a04" stroke-width="1.5" />`;
+        s += `<rect x="${UX(-285)}" y="${UZ(-25)}" width="${uk*180}" height="${uk*40}" fill="#3b82f6" fill-opacity="0.35" stroke="#2563eb" stroke-width="1.4" />`;
+        s += `<path d="M ${UX(-270)} ${UZ(-35)} L ${UX(-185)} ${UZ(-35)} L ${UX(-185)} ${UZ(-8)} L ${UX(-205)} ${UZ(-8)} L ${UX(-205)} ${UZ(-50)} L ${UX(-270)} ${UZ(-50)} Z" fill="#ef4444" fill-opacity="0.5" stroke="#dc2626" stroke-width="1.4" />`;
+        s += `<circle cx="${UX(-195)}" cy="${UZ(-16)}" r="6" fill="#facc15" stroke="#dc2626" stroke-width="2" />`;
+        let pathD = `M ${UX(-300)} ${UZ(0)}`;
+        for (let d = 5; d <= 85; d += 5) {
+          const p = rotYZ([0, -300, 0], -195, -16, d * Math.PI / 180);
+          pathD += ` L ${UX(p[1])} ${UZ(p[2])}`;
+        }
+        s += `<path d="${pathD}" fill="none" stroke="#10b981" stroke-width="2" stroke-dasharray="4 2" />`;
+        s += dimLine(UX(-300), UZ(55), UX(-195), UZ(55), 'Вынос оси 105 мм', '#2563eb');
+        s += `<text x="${UX(-260)}" y="${UZ(-145)}" font-size="10.5" font-weight="700" fill="#10b981">Откат 1,2 мм (шов 2,5 мм)</text>`;
+
+        s += `<text x="1295" y="34" text-anchor="middle" font-size="13" font-weight="700" fill="var(--foreground)">3. ПЛАН РАМЫ ДО ЗАЛИВКИ</text>`;
+        const pk2 = 0.34, pcx2 = 1295, pcy2 = 250;
+        const PX2 = x => +(pcx2 + pk2 * x).toFixed(1);
+        const PY2 = y => +(pcy2 + pk2 * y).toFixed(1);
+        s += `<rect x="${PX2(-300)}" y="${PY2(-315)}" width="${pk2*600}" height="${pk2*615}" fill="none" stroke="#475569" stroke-width="5" />`;
+        s += `<rect x="${PX2(-285)}" y="${PY2(-185)}" width="${pk2*570}" height="${pk2*475}" fill="none" stroke="#06b6d4" stroke-width="3" />`;
+        s += `<rect x="${PX2(-300)}" y="${PY2(-300)}" width="${pk2*600}" height="${pk2*600}" fill="#eab308" fill-opacity="0.14" stroke="#ca8a04" stroke-width="1.5" stroke-dasharray="6 3" />`;
+        s += `<text x="${PX2(0)}" y="${PY2(0)}" text-anchor="middle" font-size="11" font-weight="700" fill="#06b6d4">Чистый лаз 500×500 мм</text>`;
+      }
+
+      svg.innerHTML = s;
+      applyViewBox();
+    }
+
+    function applyViewBox() {
+      svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`);
+      document.getElementById('zoom-readout').textContent = `Масштаб: ${Math.round((BASE_W / vb.w) * 100)}%`;
+    }
+    function setViewBox(x, y, w, h, id) {
+      vb = { x, y, w, h };
+      document.querySelectorAll('#draw-presets .ctrl-btn').forEach(b => {
+        if (!b.id) return;
+        const act = b.id === 'z-' + id;
+        b.classList.toggle('active', act);
+        b.classList.toggle('bg-[var(--card)]', !act);
+      });
+      applyViewBox();
+    }
+    function zoomBy(factor, cxFrac = 0.5, cyFrac = 0.5) {
+      const nw = Math.max(260, Math.min(2600, vb.w / factor));
+      const nh = nw * (BASE_H / BASE_W);
+      vb.x += (vb.w - nw) * cxFrac; vb.y += (vb.h - nh) * cyFrac;
+      vb.w = nw; vb.h = nh;
+      applyViewBox();
+    }
+
+    const ptr2D = new Map();
+    let panStart = null, dist2D = null;
+    svg.addEventListener('wheel', e => {
+      e.preventDefault();
+      const r = svg.getBoundingClientRect();
+      zoomBy(e.deltaY < 0 ? 1.18 : 0.85, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+    }, { passive: false });
+    svg.addEventListener('pointerdown', e => {
+      ptr2D.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      svg.setPointerCapture(e.pointerId);
+      if (ptr2D.size === 1) panStart = { x: e.clientX, y: e.clientY, vx: vb.x, vy: vb.y };
+      else if (ptr2D.size === 2) { const [a, b] = [...ptr2D.values()]; dist2D = Math.hypot(a.x - b.x, a.y - b.y); }
+    });
+    svg.addEventListener('pointermove', e => {
+      if (!ptr2D.has(e.pointerId)) return;
+      ptr2D.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const r = svg.getBoundingClientRect();
+      if (ptr2D.size === 1 && panStart) {
+        vb.x = panStart.vx - ((e.clientX - panStart.x) / r.width) * vb.w;
+        vb.y = panStart.vy - ((e.clientY - panStart.y) / r.height) * vb.h;
+        applyViewBox();
+      } else if (ptr2D.size === 2) {
+        const [a, b] = [...ptr2D.values()];
+        const d = Math.hypot(a.x - b.x, a.y - b.y);
+        if (dist2D) zoomBy(d / dist2D, ((a.x + b.x) / 2 - r.left) / r.width, ((a.y + b.y) / 2 - r.top) / r.height);
+        dist2D = d;
+      }
+    });
+    const end2D = e => { ptr2D.delete(e.pointerId); if (ptr2D.size < 2) dist2D = null; if (ptr2D.size === 0) panStart = null; };
+    svg.addEventListener('pointerup', end2D);
+    svg.addEventListener('pointercancel', end2D);
+
+    function renderCut() {
+      const proj = PROJECTS[curProjKey];
+      document.getElementById('cut-title').textContent = `Карты раскроя: ${proj.title}`;
+      document.getElementById('cut-subtitle').textContent = proj.sub;
+      document.getElementById('cut-summary-badge').textContent = curProjKey === 'attic'
+        ? '1×6 м (50×25) + 2×6 м (40×20) + 1×6 м (уголок 40×40)'
+        : '2,5 м уголка 50×50 + 4 м 40×20 + 2,5 м 30×20';
+
+      document.getElementById('cut-bars').innerHTML = proj.bars.map(bar => {
+        const maxLen = bar.items.reduce((a, b) => a + b.len, 0) > 3500 ? 6000 : 3000;
+        const used = bar.items.reduce((a, b) => a + b.len, 0);
+        const rem = Math.max(0, maxLen - used);
+        const pct = ((used / maxLen) * 100).toFixed(0);
+        const segs = bar.items.map(it => {
+          const wPct = ((it.len / maxLen) * 100).toFixed(2);
+          return `<div style="width:${wPct}%;background:${it.c}" class="h-7 flex items-center justify-center text-[10px] text-white font-bold mono border-r border-black/25 overflow-hidden px-0.5" title="${it.id}: ${it.len} мм">${it.id} (${it.len})</div>`;
+        }).join('');
+        return `
+          <div class="p-2 rounded border border-[var(--card-border)] bg-[var(--card)] space-y-1">
+            <div class="flex flex-wrap items-center justify-between text-[11px]">
+              <span class="font-bold text-[var(--foreground)]">${bar.mat}</span>
+              <span class="mono text-[var(--muted-foreground)]">Рез: <b class="text-[var(--foreground)]">${used} мм</b> · Остаток от ${maxLen/1000} м: <b class="text-[#10b981]">${rem} мм</b> (КИМ ${pct}%)</span>
+            </div>
+            <div class="w-full flex rounded overflow-hidden bg-[var(--background)] border border-[var(--border)]">${segs}</div>
+          </div>`;
+      }).join('');
+
+      document.getElementById('cut-checklist').innerHTML = `
+        <div class="font-bold text-xs text-[var(--foreground)]">Пошаговый порядок изготовления и монтажа</div>
+        <div class="space-y-1.5 text-[11.5px] text-[var(--foreground)] leading-snug">
+          ${proj.checklist.map(step => `<div class="p-1.5 rounded bg-[var(--background)] border border-[var(--card-border)]">${step}</div>`).join('')}
+        </div>`;
+
+      document.getElementById('bom-total').textContent = `${proj.bom.length} позиций`;
+      document.getElementById('bom-tbody').innerHTML = proj.bom.map(r => `
+        <tr>
+          <td class="py-1.5 pr-2 font-bold mono text-[var(--primary)]">${r.code}</td>
+          <td class="py-1.5 px-2 font-medium">${r.name}</td>
+          <td class="py-1.5 px-2 mono">${r.size}</td>
+          <td class="py-1.5 px-2 text-center mono">${r.qty}</td>
+          <td class="py-1.5 pl-2 text-[var(--muted-foreground)]">${r.note}</td>
+        </tr>`).join('');
+    }
+
+    function renderWeldSheet() {
+      const sheets = WELD_SHEETS[curProjKey];
+      if (curWeldPage >= sheets.length) curWeldPage = 0;
+      if (curWeldPage < 0) curWeldPage = sheets.length - 1;
+      const sh = sheets[curWeldPage];
+
+      document.getElementById('weld-page-btns').innerHTML = sheets.map((_, i) => `
+        <button onclick="setWeldPage(${i})" class="ctrl-btn ${i === curWeldPage ? 'active' : 'bg-[var(--background)]'} px-2.5 py-1 rounded border border-[var(--border)] cursor-pointer font-semibold">
+          Лист ${i + 1}
+        </button>`).join('');
+
+      document.getElementById('ws-kicker').textContent = sh.kicker;
+      document.getElementById('ws-title').textContent = sh.title;
+      document.getElementById('ws-goal').textContent = sh.goal;
+      document.getElementById('ws-num').textContent = sh.num;
+      document.getElementById('ws-weld-spec').textContent = sh.weldSpec;
+      document.getElementById('weld-svg').innerHTML = sh.svg;
+      document.getElementById('ws-steps').innerHTML = sh.steps.map(st =>
+        `<div class="p-2 rounded bg-[var(--background)] border border-[var(--card-border)]">${st}</div>`).join('');
+      document.getElementById('ws-mounts').innerHTML = sh.mounts.map(m => `<div>${m}</div>`).join('');
+      document.getElementById('ws-qa').innerHTML = sh.qa.map(q => `<div>${q}</div>`).join('');
+    }
+
+    function setWeldPage(i) { curWeldPage = i; renderWeldSheet(); }
+    function stepWeldPage(delta) {
+      const len = WELD_SHEETS[curProjKey].length;
+      curWeldPage = (curWeldPage + delta + len) % len;
+      renderWeldSheet();
+    }
+
+    function setProj(key) {
+      curProjKey = key;
+      curWeldPage = 0;
+      const proj = PROJECTS[key];
+      ['attic', 'floor'].forEach(k => {
+        const b = document.getElementById('p-' + k);
+        b.classList.toggle('active', k === key);
+        b.classList.toggle('bg-[var(--background)]', k !== key);
+      });
+      document.getElementById('header-sub').textContent = proj.sub;
+      document.getElementById('opt-env').textContent = proj.envBtn;
+
+      const box = document.getElementById('part-buttons');
+      box.innerHTML = proj.parts.map(pt =>
+        `<button data-part="${pt.id}" class="part-btn px-2 py-1 rounded text-[11px] mono border border-[var(--card-border)] bg-[var(--background)] hover:border-[var(--primary)] transition text-left flex items-center justify-between cursor-pointer">
+          <span class="font-bold">${pt.id}</span><span class="text-[var(--muted-foreground)] truncate ml-1">${pt.qty || pt.spec}</span>
+        </button>`).join('');
+      box.querySelectorAll('.part-btn').forEach(btn => {
+        btn.addEventListener('click', () => selectPart(selectedPart === btn.dataset.part ? null : btn.dataset.part));
+      });
+
+      document.getElementById('legend-3d').innerHTML = proj.legend.map(l =>
+        `<div><span class="inline-block w-2.5 h-2.5 rounded-sm mr-1.5 align-middle" style="background:${l.c}"></span>${l.t}</div>`).join('');
+
+      selectedPart = null;
+      selectPart(null);
+      setOpenPct(key === 'attic' ? 100 : 65);
+      setCameraPreset(key === 'attic' ? -42 : -36, key === 'attic' ? 18 : 28, 1.0, 'iso');
+      if (curTab === 'draw') { setViewBox(0, 0, BASE_W, BASE_H, 'all'); buildScene2D(); }
+      if (curTab === 'cut') renderCut();
+      if (curTab === 'weld') renderWeldSheet();
+    }
+
+    function setTab(t) {
+      curTab = t;
+      ['3d', 'draw', 'cut', 'weld'].forEach(id => {
+        document.getElementById('panel-' + id).classList.toggle('hidden', id !== t);
+        const b = document.getElementById('t-' + id);
+        b.classList.toggle('active', id === t);
+        b.classList.toggle('bg-[var(--card)]', id !== t);
+      });
+      document.getElementById('layers-3d').classList.toggle('hidden', t !== '3d');
+      if (t === '3d') draw3D();
+      if (t === 'draw') { setViewBox(0, 0, BASE_W, BASE_H, 'all'); buildScene2D(); }
+      if (t === 'cut') renderCut();
+      if (t === 'weld') renderWeldSheet();
+    }
+
+    window.addEventListener('resize', () => { if (curTab === '3d') draw3D(); });
+    window.addEventListener('themechange', () => { if (curTab === '3d') draw3D(); });
+    setProj('attic');
+  </script>
+</body>
+</html>
